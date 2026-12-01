@@ -12,14 +12,12 @@ Legenda: **[Decisão]** escolha feita e seu motivo · **[Fonte]** fato tirado de
 
 - **[Decisão]** O repositório fica em `damas-minimax/`, com o pacote principal em `damas-minimax/damas/`, como no plano.
 - **[Decisão]** Python 3.12+, a versão disponível na máquina de desenvolvimento (3.12.3).
-- **[Decisão]** Por enquanto, só git local. A publicação no GitHub fica para depois.
 - **[Decisão]** Só a estrutura de pastas da Fase 1 foi criada. As pastas da Fase 2 serão criadas na Fase 2.
-- As pastas ainda vazias receberam um `.gitkeep`, para que o git as versione.
-- **[Decisão]** O `.env` entrou no `.gitignore` desde o início, para que a chave da API da Fase 2 nunca seja commitada. Regra do projeto: nenhum dado confidencial no repositório.
+- **[Decisão]** Regra do projeto: nenhum dado confidencial no repositório. O arquivo `.env`, que vai guardar a chave da API na Fase 2, fica fora dele desde o início.
 - Dependências diretas fixadas no `requirements.txt`: jupyter 1.1.1, matplotlib 3.11.2, pandas 3.1.2, pillow 13.0.0, pygame 2.6.1, pytest 9.2.0.
 - O primeiro teste é trivial (`tests/test_trivial.py`), só para validar o ambiente.
 - Verificação: `pip install -r requirements.txt` e `pytest` passaram no `.venv` e também num ambiente virtual novo.
-- **[Refeito]** O primeiro commit saiu sem o README, mas a Etapa 0 pede para anotar nele a versão do Python. Um segundo commit criou um README mínimo.
+- **[Refeito]** A Etapa 0 pede para anotar a versão do Python no README, que ainda não existia. Foi criado um README mínimo.
 
 ## Pesquisa das regras e da notação (antes da Etapa 1)
 
