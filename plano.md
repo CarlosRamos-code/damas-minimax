@@ -282,7 +282,7 @@ O plano previa casas numeradas de 1 a 32 e exemplos como "26-23". A notação of
 - **Move ordering** (`ordenar_lances`): capturas, depois promoções, depois o resto, mantendo a ordem original entre os iguais. O parâmetro `ordenar` permite desligá-la, para medir o ganho na Etapa 11.
 - **Tipo de bound de cada lance da raiz** (`ValorRaiz(lance, valor, bound)`):
   - `exact`: valor exato;
-  - `upper bound`: o lance é pior que o melhor, e o valor verdadeiro é ≤ o valor guardado;
+  - `upper bound`: o lance é pior que o melhor, e o valor verdadeiro é no máximo o valor guardado;
   - `cut`: o lance não foi buscado.
 - **Definições de implementação, sem efeito nas regras:**
   - como a raiz não tem limite superior, a única poda possível nela acontece depois de uma **vitória imediata** (`VITORIA − 1`, o maior valor possível); os lances restantes ficam marcados como `cut`;
@@ -293,13 +293,14 @@ O plano previa casas numeradas de 1 a 32 e exemplos como "26-23". A notação of
   - o desempate segue a ordem do caminho, para que os dois algoritmos escolham o mesmo lance.
 - **Medições na posição inicial (função posicional):**
 
-  | Profundidade | Minimax: nós expandidos | Minimax: tempo | Alpha-beta: nós expandidos | Alpha-beta: tempo |
-  |---|---|---|---|---|
-  | 4 | 359 | 0.19 s | 207 | 0.08 s |
-  | 6 | 9 301 | 4.7 s | 2 187 | 0.66 s |
-  | 7 | — | — | 6 179 | 1.3 s |
+| Profundidade | Minimax: nós expandidos | Minimax: tempo | Alpha-beta: nós expandidos | Alpha-beta: tempo |
+|---|---|---|---|---|
+| 4 | 359 | 0.19 s | 207 | 0.08 s |
+| 6 | 9 301 | 4.7 s | 2 187 | 0.66 s |
+| 7 | não medido | não medido | 6 179 | 1.3 s |
 
-  Os valores foram idênticos em todas as profundidades.
+Os valores foram idênticos em todas as profundidades.
+
 - **Problema: o move ordering do plano quase não ajuda nas damas brasileiras.**
   - Como a captura é obrigatória, se existe captura todos os lances legais são capturas, e se não existe, nenhum é. "Capturas primeiro" nunca reordena nada; só "promoções primeiro" tem efeito.
   - Em posições de 30 partidas aleatórias, na profundidade 4: 60 634 nós expandidos com ordenação e 61 318 sem, cerca de **1%** de ganho.
@@ -349,15 +350,15 @@ O plano previa casas numeradas de 1 a 32 e exemplos como "26-23". A notação of
 - `damas/trace.py`: `Gravador` (callback que acumula os eventos), `gravar` e `carregar`.
 - **Medições na posição inicial (função posicional):**
 
-  | Profundidade | Alpha-beta direto | Iterative deepening + tabela | Iterative deepening sem tabela |
-  |---|---|---|---|
-  | 6 | 2 187 nós, 0.33 s | 1 641 nós, 0.25 s | 3 140 nós |
-  | 7 | 6 179 nós, 0.85 s | 3 603 nós, 0.52 s | 9 099 nós |
-  | 8 | 13 027 nós, 1.8 s | 7 631 nós, 1.0 s | 20 224 nós, 2.9 s |
+| Profundidade | Alpha-beta direto | Iterative deepening + tabela | Iterative deepening sem tabela |
+|---|---|---|---|
+| 6 | 2 187 nós, 0.33 s | 1 641 nós, 0.25 s | 3 140 nós |
+| 7 | 6 179 nós, 0.85 s | 3 603 nós, 0.52 s | 9 099 nós |
+| 8 | 13 027 nós, 1.8 s | 7 631 nós, 1.0 s | 20 224 nós, 2.9 s |
 
-  - Os valores foram idênticos nas três versões.
-  - Sozinho, o iterative deepening gasta mais que o alpha-beta direto, porque refaz as iterações rasas e só reaproveita o melhor lance da raiz.
-  - Com a tabela, cada posição começa pelo lance que já se mostrou melhor nas iterações anteriores, e o total fica abaixo do alpha-beta direto.
+- Os valores foram idênticos nas três versões.
+- Sozinho, o iterative deepening gasta mais que o alpha-beta direto, porque refaz as iterações rasas e só reaproveita o melhor lance da raiz.
+- Com a tabela, cada posição começa pelo lance que já se mostrou melhor nas iterações anteriores, e o total fica abaixo do alpha-beta direto.
 - **Testes:**
   - Zobrist: transposição por ordens diferentes, lado a jogar e hash incremental igual ao calculado do zero;
   - mesmo resultado com e sem tabela: em posições de partidas, em partidas com histórico e num teste de estresse com finais só de damas e posições repetidas no histórico, comparado também com o minimax;
