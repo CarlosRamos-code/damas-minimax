@@ -14,7 +14,16 @@ from damas.board import BRANCAS, PRETAS, carregar, posicao_inicial
 from damas.evaluation import DERROTA, VITORIA
 from damas.game import EMPATE, Partida, aplicar_lance
 from damas.rules import encontrar_lance, lances_legais
-from damas.search import melhores_lances, minimax
+from damas.rules import Lance
+from damas.search import (
+    EXATO,
+    LIMITE_SUPERIOR,
+    PODADO,
+    alphabeta,
+    melhores_lances,
+    minimax,
+    ordenar_lances,
+)
 
 
 def unico_melhor(resultado):
@@ -88,7 +97,7 @@ def _partida_com_repeticoes():
 def test_lado_em_desvantagem_busca_a_tripla_repeticao(profundidade):
     partida = _partida_com_repeticoes()
     resultado = minimax(partida, profundidade, "material")
-    valores = {l.notacao(): v for l, v in resultado.valores_raiz}
+    valores = {v.lance.notacao(): v.valor for v in resultado.valores_raiz}
     assert valores["g1-h2"] == 0.0
     assert unico_melhor(resultado) == "g1-h2"
 
@@ -96,7 +105,7 @@ def test_lado_em_desvantagem_busca_a_tripla_repeticao(profundidade):
 def test_sem_historico_a_repeticao_nao_conta():
     partida = _partida_com_repeticoes()
     resultado = minimax(partida.pos, 1, "material")  # só a posição, sem histórico
-    valores = {l.notacao(): v for l, v in resultado.valores_raiz}
+    valores = {v.lance.notacao(): v.valor for v in resultado.valores_raiz}
     assert valores["g1-h2"] == -1.0
 
 
@@ -105,8 +114,8 @@ def test_sem_historico_a_repeticao_nao_conta():
 def test_guarda_o_valor_de_cada_lance_da_raiz():
     pos = posicao_inicial()
     resultado = minimax(pos, 3)
-    assert [l for l, _ in resultado.valores_raiz] == lances_legais(pos)
-    assert resultado.valor == max(v for _, v in resultado.valores_raiz)
+    assert [v.lance for v in resultado.valores_raiz] == lances_legais(pos)
+    assert resultado.valor == max(v.valor for v in resultado.valores_raiz)
     assert resultado.melhor_lance in melhores_lances(resultado)
 
 
@@ -148,3 +157,119 @@ def test_agente_minimax_vence_o_aleatorio():
             assert jogar_partida(minimax_agente, aleatorio).vencedor == BRANCAS
         else:
             assert jogar_partida(aleatorio, minimax_agente).vencedor == PRETAS
+
+
+# ================================================================ Etapa 7: alpha-beta
+
+def _amostra_de_posicoes(n_partidas=12, passo=4, semente=42):
+    rng = random.Random(semente)
+    posicoes = []
+    for _ in range(n_partidas):
+        partida = jogar_partida(AgenteAleatorio(rng.random()), AgenteAleatorio(rng.random()))
+        lances = partida.lances
+        while partida.historico:
+            partida.desfazer()
+        for i, lance in enumerate(lances):
+            if i % passo == 0:
+                posicoes.append(partida.pos.copia())
+            partida.jogar(lance)
+    return posicoes
+
+
+AMOSTRA = _amostra_de_posicoes()
+
+
+@pytest.mark.parametrize("profundidade", [1, 2, 3, 4])
+@pytest.mark.parametrize("funcao", ["material", "posicional", "mobilidade"])
+def test_alphabeta_e_minimax_devolvem_o_mesmo_valor(profundidade, funcao):
+    for pos in AMOSTRA[:: 2 if profundidade < 4 else 4]:
+        m = minimax(pos, profundidade, funcao)
+        a = alphabeta(pos, profundidade, funcao)
+        assert a.valor == pytest.approx(m.valor)
+        # Mesmo conjunto de lances empatados no melhor valor (com vitória imediata, o alpha-beta
+        # poda os demais lances da raiz e fica só com a primeira vitória).
+        if any(v.bound == PODADO for v in a.valores_raiz):
+            assert set(melhores_lances(a)) <= set(melhores_lances(m))
+        else:
+            assert set(melhores_lances(a)) == set(melhores_lances(m))
+
+
+def test_alphabeta_e_minimax_iguais_com_historico_de_repeticao():
+    partida = _partida_com_repeticoes()
+    for profundidade in (1, 2, 3, 4):
+        assert alphabeta(partida, profundidade).valor == minimax(partida, profundidade).valor
+
+
+def test_alphabeta_expande_menos_nos_que_minimax():
+    total_m = total_a = 0
+    for pos in AMOSTRA[::4]:
+        m = minimax(pos, 4)
+        a = alphabeta(pos, 4)
+        assert a.nos_expandidos <= m.nos_expandidos
+        total_m += m.nos_expandidos
+        total_a += a.nos_expandidos
+    assert total_a < total_m
+    assert alphabeta(posicao_inicial(), 5).nos_expandidos < minimax(posicao_inicial(), 5).nos_expandidos
+
+
+def test_alphabeta_conta_cutoffs():
+    assert alphabeta(posicao_inicial(), 4).cortes > 0
+    assert minimax(posicao_inicial(), 4).cortes == 0
+
+
+def test_bounds_da_raiz_sao_coerentes_com_o_minimax():
+    for pos in AMOSTRA[::3]:
+        exatos = {v.lance: v.valor for v in minimax(pos, 3).valores_raiz}
+        for v in alphabeta(pos, 3).valores_raiz:
+            if v.bound == EXATO:
+                assert v.valor == pytest.approx(exatos[v.lance])
+            elif v.bound == LIMITE_SUPERIOR:
+                assert exatos[v.lance] <= v.valor + 1e-9
+            else:
+                assert v.bound == PODADO and v.valor is None
+
+
+def test_exato_na_raiz_bate_com_o_minimax_sem_pruning():
+    for pos in AMOSTRA[::3] + [posicao_inicial()]:
+        m = {v.lance: v.valor for v in minimax(pos, 3).valores_raiz}
+        a = alphabeta(pos, 3, exato_na_raiz=True)
+        assert all(v.bound == EXATO for v in a.valores_raiz)
+        assert {v.lance: v.valor for v in a.valores_raiz} == pytest.approx(m)
+
+
+def test_poda_na_raiz_depois_de_vitoria_imediata():
+    # Posição encontrada em partidas aleatórias: as pretas têm um lance que vence na hora.
+    pos = carregar("B:Wa5,c5:BKc1,Kg1,c7,g7,d8,h8")
+    a = alphabeta(pos, 3)
+    assert a.valor == VITORIA - 1
+    assert any(v.bound == PODADO for v in a.valores_raiz)
+    assert a.valor == minimax(pos, 3).valor
+
+
+def test_ordenacao_capturas_depois_promocoes_depois_o_resto():
+    simples = Lance((1, 5))
+    promocao = Lance((25, 29), promove=True)
+    captura = Lance((1, 10), capturadas=(6,))
+    assert ordenar_lances([simples, promocao, captura]) == [captura, promocao, simples]
+
+
+def test_ordenacao_nao_muda_o_valor():
+    for pos in AMOSTRA[::4]:
+        assert alphabeta(pos, 4).valor == alphabeta(pos, 4, ordenar=False).valor
+
+
+def test_agente_escolhe_o_mesmo_lance_com_minimax_e_alphabeta():
+    """Mesmo lance, exceto quando há vitória imediata: aí o alpha-beta poda os demais lances da
+    raiz e joga a primeira vitória encontrada (que também é um lance ótimo)."""
+    rng = random.Random(7)
+    for pos in AMOSTRA:
+        semente = rng.random()
+        partida = Partida(pos)
+        agente_a = AgenteMinimax(3, semente=semente, algoritmo="alphabeta")
+        agente_m = AgenteMinimax(3, semente=semente, algoritmo="minimax")
+        a, m = agente_a.escolher_lance(partida), agente_m.escolher_lance(partida)
+        houve_poda = any(v.bound == PODADO for v in agente_a.ultimo_resultado.valores_raiz)
+        if houve_poda:
+            assert a in melhores_lances(agente_m.ultimo_resultado)
+        else:
+            assert a == m

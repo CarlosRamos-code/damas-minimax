@@ -11,7 +11,7 @@ from typing import Callable, Protocol
 from damas.board import BRANCAS, Posicao, texto_tabuleiro
 from damas.game import Partida
 from damas.rules import Lance, encontrar_lance
-from damas.search import melhores_lances, minimax
+from damas.search import alphabeta, melhores_lances, minimax
 
 
 class Agente(Protocol):
@@ -56,21 +56,34 @@ class AgenteHumano:
 class AgenteMinimax:
     """Joga o melhor lance segundo o minimax com depth limit.
 
-    Desempate entre lances de mesmo valor: sem semente, o primeiro na ordem de geração
-    (determinístico); com semente, sorteio reprodutível entre os empatados.
+    algoritmo: "alphabeta" (padrão, mesmo valor e mais rápido) ou "minimax" (sem pruning).
+    Desempate entre lances de mesmo valor: sem semente, o primeiro em ordem de caminho
+    (determinístico); com semente, sorteio reprodutível entre os empatados. Os dois algoritmos
+    encontram o mesmo conjunto de empatados, então escolhem o mesmo lance.
     """
 
-    def __init__(self, profundidade: int, funcao: str = "posicional", semente: int | float | None = None) -> None:
+    def __init__(
+        self,
+        profundidade: int,
+        funcao: str = "posicional",
+        semente: int | float | None = None,
+        algoritmo: str = "alphabeta",
+    ) -> None:
+        if algoritmo not in ("alphabeta", "minimax"):
+            raise ValueError(f"algoritmo desconhecido: {algoritmo!r}")
         self.profundidade = profundidade
         self.funcao = funcao
+        self.algoritmo = algoritmo
         self.rng = random.Random(semente) if semente is not None else None
         self.ultimo_resultado = None
 
     def escolher_lance(self, partida: Partida) -> Lance:
-        self.ultimo_resultado = minimax(partida, self.profundidade, self.funcao)
+        buscar = alphabeta if self.algoritmo == "alphabeta" else minimax
+        self.ultimo_resultado = buscar(partida, self.profundidade, self.funcao)
+        empatados = sorted(melhores_lances(self.ultimo_resultado), key=lambda l: l.caminho)
         if self.rng is None:
-            return self.ultimo_resultado.melhor_lance
-        return self.rng.choice(melhores_lances(self.ultimo_resultado))
+            return empatados[0]
+        return self.rng.choice(empatados)
 
 
 def jogar_partida(brancas: Agente, pretas: Agente, pos: Posicao | None = None) -> Partida:

@@ -263,3 +263,48 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
   - não está no plano;
   - a Etapa 7 compara alpha-beta e minimax valor por valor, e outra mudança na busca ao mesmo tempo misturaria as duas coisas;
   - o teste da entrega correta (`g5-h6`) já passa sem ela, com profundidade 4.
+
+## 2026-12-01 — Etapa 7: alpha-beta pruning e move ordering
+
+- `alphabeta(raiz, profundidade, funcao, exato_na_raiz=False, ordenar=True)` em `damas/search.py`. É do tipo fail-soft e conta os cutoffs em `cortes`.
+- **Move ordering** (`ordenar_lances`): capturas, depois promoções, depois o resto, mantendo a ordem original entre os iguais. O parâmetro `ordenar` permite desligá-la, para medir o ganho na Etapa 11.
+- **Tipo de bound de cada lance da raiz** (`ValorRaiz(lance, valor, bound)`):
+  - `exact`: valor exato;
+  - `upper bound`: o lance é pior que o melhor, e o valor verdadeiro é ≤ o valor guardado;
+  - `cut`: o lance não foi buscado.
+- **Definições de implementação, sem efeito nas regras:**
+  - como a raiz não tem limite superior, a única poda possível nela acontece depois de uma **vitória imediata** (`VITORIA − 1`, o maior valor possível); os lances restantes ficam marcados como `cut`;
+  - cada lance da raiz é buscado com alpha = melhor − 1e-9. Assim, os lances empatados com o melhor também saem `exact`, e o sorteio entre empatados do torneio continua possível.
+- `exato_na_raiz=True` busca cada lance da raiz com janela completa e sem poda na raiz. Todos os lances saem `exact`, com os mesmos valores do minimax.
+- **`AgenteMinimax`:**
+  - passou a usar o alpha-beta por padrão, com o parâmetro `algoritmo` (`"alphabeta"` ou `"minimax"`);
+  - o desempate agora segue a ordem do caminho, para que os dois algoritmos escolham o mesmo lance.
+- **Medições na posição inicial (função posicional):**
+
+  | Profundidade | Minimax: nós expandidos | Minimax: tempo | Alpha-beta: nós expandidos | Alpha-beta: tempo |
+  |---|---|---|---|---|
+  | 4 | 359 | 0.19 s | 207 | 0.08 s |
+  | 6 | 9 301 | 4.7 s | 2 187 | 0.66 s |
+  | 7 | — | — | 6 179 | 1.3 s |
+
+  Os valores foram idênticos em todas as profundidades.
+- **Achado sobre o move ordering do plano:**
+  - nas damas brasileiras, a captura é obrigatória: se existe captura, todos os lances legais são capturas, e se não existe, nenhum é;
+  - por isso, "capturas primeiro" nunca reordena nada, e só "promoções primeiro" tem efeito;
+  - medição em posições de 30 partidas aleatórias, profundidade 4: 60 634 nós expandidos com ordenação e 61 318 sem, cerca de **1%** de ganho;
+  - o ganho maior deve vir da Etapa 8, que ordena pelo melhor lance da iteração anterior.
+- **[Refeito]**
+  - `exato_na_raiz` também podava a raiz depois de uma vitória imediata. Corrigido: no modo exato não há poda na raiz.
+  - O teste "o agente escolhe o mesmo lance com os dois algoritmos" falhou em `W:WKf8:BKc5`, que tem duas vitórias imediatas: o alpha-beta poda a segunda e não a inclui entre os empatados. A regra foi documentada, e o teste agora aceita, nesse caso, qualquer lance ótimo.
+  - `valores_raiz` deixou de ser uma tupla `(lance, valor)` e passou a ser `ValorRaiz(lance, valor, bound)`; os testes da Etapa 6 foram adaptados.
+- **Testes:**
+  - mesmo valor e mesmo conjunto de lances empatados que o minimax (profundidades 1 a 4, três funções, posições de partidas reais e partida com histórico de repetição);
+  - menos nós expandidos que o minimax;
+  - cutoffs contados;
+  - bounds coerentes com o minimax;
+  - `exato_na_raiz` igual ao minimax;
+  - poda na raiz;
+  - ordem da ordenação de lances;
+  - a ordenação não muda o valor;
+  - o agente com os dois algoritmos.
+- **Total: 135 testes passando, em cerca de 33 segundos.** A maior parte do tempo vai para as comparações com o minimax sem poda.
