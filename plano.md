@@ -90,3 +90,36 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
 - Ainda não existe uma função `lances_legais`. Ela só faz sentido com captura obrigatória e lei da maioria (Etapa 3); criá-la agora devolveria lances ilegais em posições com captura.
 - **Testes:** posição inicial com 7 lances para cada lado; pedra isolada, na borda e bloqueada; dama no centro (13 lances), no canto (grande diagonal), bloqueada, cercada e andando para trás; promoção das brancas e das pretas.
 - **Marco 1 (Etapas 0–2) concluído.**
+
+## 2026-12-01 — Etapa 3: capturas por DFS
+
+- **[Decisão]** A captura é escrita com `:` (FMJD 8.5.3) e **sempre com o caminho completo** (ex.: `c3:e5:c7`). A leitura (`encontrar_lance`) aceita `-`, `:` e `x`.
+- `damas/rules.py`:
+  - `_capturas_da_peca` faz uma DFS a partir de cada peça. A peça sai da origem antes da busca, então pode passar de novo por essa casa.
+  - As peças capturadas **continuam no tabuleiro** durante a sequência: bloqueiam o caminho e não podem ser saltadas de novo (golpe turco).
+  - A dama procura a primeira peça em cada diagonal e cria um ramo para cada casa livre depois dela.
+  - Só são registradas as sequências **completas**, isto é, aquelas em que não há mais captura a partir do último pouso.
+- `analisar_legalidade(pos)` devolve os lances legais e os **motivos**, sempre nesta ordem:
+  - `unico_lance`: há exatamente um lance legal;
+  - `lei_da_maioria`: capturas menores foram descartadas;
+  - `captura_obrigatoria`: há captura, então os lances simples são ilegais.
+  - Mais de um motivo pode valer ao mesmo tempo. A explicação da Etapa 12 escolhe qual destacar.
+- **Como a posição do teste do golpe turco foi encontrada:**
+  - um script descartável comparou a DFS com uma variante que remove a peça na hora da captura, em 200 mil posições aleatórias (semente 1);
+  - a primeira posição em que as duas divergiram foi simplificada para `W:WKb8:Bf2,b4,b6,c7`;
+  - nela, a 4ª captura exigiria pousar em c7, a casa da primeira peça capturada, que ainda está no tabuleiro.
+- **[Refeito]** O plano pedia para "conferir as regras na fonte oficial da CBD". O texto de regras da CBD não estava acessível: o PDF do CODEX deu erro de SSL, e o CODEX é um regulamento de competição. Como o próprio CODEX (Art. 89) remete as regras do jogo à FMJD, a fonte citada no README passou a ser a FMJD (seção 4.16 para a versão brasileira).
+- **Testes, um caso por regra:**
+  - captura simples obrigatória;
+  - zigue-zague;
+  - captura para trás;
+  - captura pelas pretas;
+  - dama à distância com várias casas de parada;
+  - dama mudando de direção;
+  - lei da maioria, inclusive mostrando que dama conta igual a pedra;
+  - pedra e dama sem saltar a mesma peça duas vezes;
+  - golpe turco;
+  - pedra que passa pela última linha sem ser promovida;
+  - captura que termina na última linha e promove;
+  - leitura da notação e rejeição de lance ilegal.
+- **Total: 49 testes passando.**
