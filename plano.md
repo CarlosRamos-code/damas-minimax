@@ -251,3 +251,15 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
   - a busca não altera a partida;
   - o agente minimax é reprodutível com semente e vence o aleatório em 10 de 10.
 - **Total: 114 testes passando, em cerca de 8 segundos.**
+
+## 2026-12-01 — Quiescence search: considerada, não aplicada
+
+- **O que é:** uma extensão da busca que, ao chegar ao depth limit, continua enquanto houver captura obrigatória. Assim, a avaliação não é feita no meio de uma troca (efeito de horizonte).
+- **Por que foi considerada:**
+  - nas medições da Etapa 5, o agente que olha só o próprio lance perdia peças por não ver a recaptura;
+  - com a captura obrigatória, as combinações das damas são justamente sequências de capturas forçadas.
+- **[Decisão do autor]** Fica **fora do projeto a princípio**. Está citada no README em "Limitações e próximos passos", como algo considerado e não aplicado.
+- **Motivos:**
+  - não está no plano;
+  - a Etapa 7 compara alpha-beta e minimax valor por valor, e outra mudança na busca ao mesmo tempo misturaria as duas coisas;
+  - o teste da entrega correta (`g5-h6`) já passa sem ela, com profundidade 4.
