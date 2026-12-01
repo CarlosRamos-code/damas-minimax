@@ -16,7 +16,7 @@ from damas.board import (
     casa_para_linha_coluna,
     casa_por_nome,
 )
-from damas.rules import lances_legais
+from damas.rules import lances_simples
 
 VALOR_PEDRA = 1.0
 VALOR_DAMA = 3.0
@@ -74,11 +74,14 @@ def _medidas(pos: Posicao, lado: int) -> dict[str, float]:
 
 
 def _num_lances(pos: Posicao, lado: int) -> int:
-    if pos.lado == lado:
-        return len(lances_legais(pos))
+    """Número de lances simples do lado, ignorando a obrigação de captura.
+
+    Contar lances legais premiaria entregar peças: quem tem captura obrigatória fica com
+    poucos lances legais (ver plano.md, Etapa 5).
+    """
     copia = pos.copia()
     copia.lado = lado
-    return len(lances_legais(copia))
+    return len(lances_simples(copia))
 
 
 def componentes(pos: Posicao, jogador: int, funcao: str = "posicional") -> dict[str, float]:

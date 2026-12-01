@@ -111,6 +111,21 @@ def test_espelhar_a_posicao_nao_muda_a_avaliacao(funcao, amostra):
         assert avaliar(espelhar(pos), PRETAS, funcao) == pytest.approx(avaliar(pos, BRANCAS, funcao))
 
 
+def test_mobilidade_nao_premia_entregar_peca():
+    """Entregar a pedra (d4-e5, as pretas capturam f6:d4) não pode avaliar melhor que d4-c5.
+
+    Com a mobilidade por lances legais, a entrega ganhava +3 de mobilidade (ver plano.md).
+    """
+    pos = carregar("W:Wd4,a1,c1:Bf6,g7,b8")
+    valores = {}
+    for texto in ("d4-e5", "d4-c5"):
+        lance = encontrar_lance(pos, texto)
+        info = fazer_lance(pos, lance)
+        valores[texto] = avaliar(pos, BRANCAS, "mobilidade")
+        desfazer_lance(pos, lance, info)
+    assert valores["d4-e5"] <= valores["d4-c5"]
+
+
 def test_funcao_desconhecida():
     with pytest.raises(ValueError):
         componentes(posicao_inicial(), BRANCAS, "inexistente")

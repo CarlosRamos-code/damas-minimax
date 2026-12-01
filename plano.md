@@ -186,7 +186,7 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
    - Exemplo: `W:Wd4,a1,c1:Bf6,g7,b8`. O lance `d4-e5` entrega a pedra (as pretas só têm `f6:d4`) e dá mobilidade +3. O lance seguro `d4-c5` dá 0.
    - Na avaliação, a entrega vale 0.227 e o lance seguro 0.167.
    - Na busca, o material vê a perda logo na jogada seguinte. Mas, numa folha da busca, posições com captura pendente ganham um bônus falso.
-   - **[Pendente]** Decisão do autor sobre a definição da mobilidade.
+   - Decisão tomada no início da Etapa 6; ver abaixo.
 
 ### Testes (`tests/test_evaluation.py`)
 - **Os do plano:**
@@ -205,3 +205,49 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
   - o agente que olha 2 jogadas vence o aleatório em pelo menos 90% de 20 partidas, sem nenhuma derrota.
 - **[Refeito]** O teste de simetria comparava a avaliação com exatamente 0 e falhou por arredondamento (−2·10⁻¹⁷). Passou a comparar com tolerância.
 - **Total: 93 testes passando, em cerca de 8 segundos.**
+
+## 2026-12-01 — Mobilidade corrigida (Etapa 5, revisitada)
+
+- **[Decisão]** A mobilidade passou a contar só os **lances simples** de cada lado, ignorando a obrigação de captura. Isso corrige o problema do item 6 da Etapa 5.
+- **[Refeito]** Mudou `_num_lances` em `evaluation.py`. Novo teste: `test_mobilidade_nao_premia_entregar_peca`, com a posição `W:Wd4,a1,c1:Bf6,g7,b8`.
+- **Pergunta do autor:** "e se entregar for de fato a melhor opção?"
+  - A mudança não proíbe a entrega. Só tira um bônus estático que a avaliação dava a qualquer entrega.
+  - Quem decide se uma entrega vale a pena é a busca: ela joga a captura obrigatória do adversário e o que vem depois, e só então avalia o material.
+  - **[Decisão]** Foi combinado um teste na Etapa 6 com uma posição em que entregar uma peça é o melhor lance, para garantir que a busca encontra esse lance.
+
+## 2026-12-01 — Etapa 6: depth-limited minimax
+
+- `damas/search.py`, com `minimax(raiz, profundidade, funcao)`:
+  - os valores são sempre do ponto de vista de quem joga na raiz (MAX);
+  - `raiz` pode ser uma `Partida`, e aí o histórico conta para os empates, ou só uma `Posicao`.
+- **Fim de jogo, em qualquer nó, inclusive nas folhas e antes do depth limit:**
+  - sem lances legais: perde quem joga, valendo `VITORIA − ply` ou `DERROTA + ply` (vencer cedo vale mais, perder tarde vale mais);
+  - tripla repetição e 30 jogadas só de damas valem 0, com as mesmas regras de `game.py`.
+  - Com isso, a busca enxerga empates usando o histórico real da partida.
+- **Duas contagens de nós:**
+  - `nos_visitados`: todas as posições alcançadas;
+  - `nos_expandidos`: as posições cujos filhos foram gerados.
+- `valores_raiz` guarda o valor de **cada** lance da raiz. `melhores_lances()` devolve os lances empatados no melhor valor.
+- `AgenteMinimax(profundidade, funcao, semente)`:
+  - sem semente, escolhe o primeiro dos melhores lances (determinístico);
+  - com semente, sorteia de forma reprodutível entre os empatados, como o plano pede para o torneio.
+- **Desempenho na posição inicial, função posicional:**
+  - profundidade 4: 1.8 mil nós em 0.2 s;
+  - profundidade 6: 47 mil nós em 4.7 s.
+- **Como as posições de "melhor lance conhecido" foram obtidas:**
+  - um script descartável gerou posições aleatórias só com pedras (3 ou 4 de cada lado);
+  - selecionou as que tinham um único melhor lance na profundidade 4;
+  - confirmou cada uma com as profundidades 6, 8 e 10: o mesmo lance, único, em todas.
+  - Captura que ganha material: `W:Wf4,e5,h6:Bg3,b4,d6`. `e5:c7` vale +2, `f4:h2` vale 0 (na profundidade 8: +3 contra +1).
+  - Vitória em 2 lances: `W:Wa3,e3,b4,d4:Bg5,e7,g7` → `e3-f4`, valor `VITORIA − 3`.
+  - **Entrega que é o melhor lance:** `W:Wg3,h4,g5,f6:Be3,e7,d8,f8` → `g5-h6`. As pretas só podem capturar (`e7:g5`), e as brancas recuperam com saldo de +1. O segundo melhor lance vale −1 (na profundidade 6, −3).
+- **Testes (`tests/test_search.py`):**
+  - as três posições acima; a da entrega também com as funções posicional e mobilidade;
+  - derrota sem lances na raiz;
+  - fim de jogo antes do depth limit;
+  - o lado em desvantagem procura a tripla repetição (com histórico), e sem histórico a repetição não conta;
+  - valores de todos os lances da raiz;
+  - contagem exata de nós nas profundidades 1 e 2;
+  - a busca não altera a partida;
+  - o agente minimax é reprodutível com semente e vence o aleatório em 10 de 10.
+- **Total: 114 testes passando, em cerca de 8 segundos.**
