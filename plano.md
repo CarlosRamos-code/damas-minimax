@@ -151,3 +151,57 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
   - robustez com 500 partidas, que confere resultado válido e, ao desfazer todos os lances, a volta exata à posição inicial.
 - **[Refeito]** A primeira versão do teste das 30 jogadas usava pedras que eu achava bloqueadas, mas que podiam andar, e o ajudante do teste escolhia lances de pedra, que zeram a contagem. Corrigido: o ajudante só escolhe lances de dama, e a posição passou a ter só duas damas.
 - **Total: 64 testes passando, em cerca de 3 segundos.** Marco 2 (Etapas 3 e 4) concluído.
+
+## 2026-12-01 — Etapa 5: evaluation functions
+
+- **[Decisão]** Os pesos iniciais foram os recomendados. São valores de partida, que o torneio da Etapa 10 vai comparar:
+  - material: pedra = 1, dama = 3 (exemplo do próprio plano);
+  - avanço: 0.1 × (linhas andadas ÷ 6), somado por pedra;
+  - centro: 0.1 por peça em c5, d4, e5 ou f4;
+  - proteção da última linha: 0.05 por pedra ainda na linha de origem;
+  - mobilidade: 0.02 por lance de diferença;
+  - vitória e derrota: ±1000. O ajuste pela distância até o fim fica na busca (Etapa 6).
+- `damas/evaluation.py`:
+  - `componentes(pos, jogador, funcao)` devolve as diferenças (jogador − adversário), sem peso;
+  - `avaliar` faz a soma ponderada;
+  - `PESOS` é o dicionário único com as três funções: `material`, `posicional` (= material + avanço + centro + última linha) e `mobilidade` (= posicional + mobilidade).
+- **[Decisão do autor]** Os testes devem conferir se os valores fazem sentido **em conjunto, principalmente quando o agente age com eles**. As medições abaixo foram feitas com scripts descartáveis, semente 42.
+
+### O que as medições mostraram
+1. **Agente guloso de 1 jogada × aleatório (100 partidas):**
+   - material: vence 51, perde 49;
+   - posicional: vence 35, perde 65;
+   - mobilidade: vence 15, perde 85.
+   - O agente que olha só o próprio lance não vê a recaptura: avança peças para o centro e as perde. É o efeito de horizonte, e não um defeito dos pesos.
+2. **Agente que olha 2 jogadas (seu lance + a melhor resposta) × aleatório:** vence 100 de 100 com as três funções. Com a avaliação guiando a escolha, o agente joga com sentido.
+3. **Confrontos diretos entre funções, com 2 jogadas e 40 partidas:** resultados dentro do ruído, sem conclusão possível. Por exemplo, posicional 13 × material 18, com 9 empates. Comparar funções é o objetivo da Etapa 10.
+4. **Maior variação da parte posicional num único lance simples**, em posições de 100 partidas reais:
+   - posicional: 0.12;
+   - mobilidade: 0.54.
+   - Nos dois casos é menos que uma pedra (1), então o material domina.
+5. **Maior |avaliação| observada:** cerca de 13.7. A vitória (1000) fica muito acima.
+6. **Problema encontrado na mobilidade.**
+   - Com a captura obrigatória, quem tem uma captura disponível fica com poucos lances legais.
+   - Por isso, oferecer uma peça de graça **aumenta** a mobilidade de quem a oferece.
+   - Exemplo: `W:Wd4,a1,c1:Bf6,g7,b8`. O lance `d4-e5` entrega a pedra (as pretas só têm `f6:d4`) e dá mobilidade +3. O lance seguro `d4-c5` dá 0.
+   - Na avaliação, a entrega vale 0.227 e o lance seguro 0.167.
+   - Na busca, o material vê a perda logo na jogada seguinte. Mas, numa folha da busca, posições com captura pendente ganham um bônus falso.
+   - **[Pendente]** Decisão do autor sobre a definição da mobilidade.
+
+### Testes (`tests/test_evaluation.py`)
+- **Os do plano:**
+  - posição simétrica avalia 0 (a posição inicial e posições espelhadas tiradas de partidas);
+  - peça a mais avalia positivo;
+  - `avaliar` é igual à soma ponderada dos componentes.
+- **Coerência:**
+  - antissimetria entre os lados;
+  - girar o tabuleiro e trocar as cores não muda a avaliação;
+  - função desconhecida dá erro.
+- **Pesos em conjunto:**
+  - dama vale mais que pedra;
+  - nenhum lance simples muda a parte posicional em uma pedra ou mais;
+  - promover melhora a avaliação em mais de uma pedra;
+  - vitória vale mais de 10 vezes qualquer avaliação observada;
+  - o agente que olha 2 jogadas vence o aleatório em pelo menos 90% de 20 partidas, sem nenhuma derrota.
+- **[Refeito]** O teste de simetria comparava a avaliação com exatamente 0 e falhou por arredondamento (−2·10⁻¹⁷). Passou a comparar com tolerância.
+- **Total: 93 testes passando, em cerca de 8 segundos.**
