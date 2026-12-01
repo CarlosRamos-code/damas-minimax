@@ -123,3 +123,31 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
   - captura que termina na última linha e promove;
   - leitura da notação e rejeição de lance ilegal.
 - **Total: 49 testes passando.**
+
+## 2026-12-01 — Etapa 4: partida e agentes
+
+- **[Decisão]** O empate por lances só de damas conta **15 lances de cada lado, ou seja, 30 jogadas**. A FMJD 7.2.5 não diz se são 15 lances de cada lado ou 15 jogadas somadas; em damas, "lance" costuma contar as duas cores juntas.
+- **[Decisão]** Só as duas regras de empate escolhidas foram implementadas. As outras da FMJD para finais específicos (7.2.4 e 7.2.6 a 7.2.8) ficam como próximos passos e estão registradas como limitação no README.
+- **[Decisão]** O teste de robustez usa 500 partidas aleatório × aleatório com semente fixa 42.
+- `damas/game.py`:
+  - `fazer_lance` e `desfazer_lance` alteram a própria posição (é o que a busca vai usar);
+  - `aplicar_lance` devolve uma cópia;
+  - a classe `Partida` guarda o histórico, a contagem de jogadas só de damas, as repetições e o resultado (`vencedor` e `motivo`);
+  - ordem das verificações depois de cada lance: sem peças → sem lances → tripla repetição → 30 jogadas só de damas;
+  - a repetição usa como chave as casas e o lado a jogar, e conta também a posição inicial.
+- `damas/agents.py`:
+  - `AgenteAleatorio` com semente;
+  - `AgenteHumano` lê o lance do teclado e pergunta de novo se o lance for ilegal; a entrada e a saída podem ser trocadas, o que permite testá-lo;
+  - `jogar_partida`. As regras de empate garantem que toda partida termina: as pedras têm um número finito de lances para a frente, as capturas reduzem o material e a contagem só de damas encerra o resto.
+- **Testes novos (`tests/test_game.py`):** este arquivo não estava listado no plano, mas a Etapa 4 precisava de testes próprios. Cobrem:
+  - aplicar, desfazer, captura e promoção;
+  - pedra que passa pela última linha e continua pedra;
+  - derrota sem peças e sem lances;
+  - lance ilegal rejeitado;
+  - tripla repetição e as 30 jogadas só de damas;
+  - lance de pedra zerando a contagem;
+  - desfazer na partida;
+  - reprodutibilidade do agente aleatório e o agente humano;
+  - robustez com 500 partidas, que confere resultado válido e, ao desfazer todos os lances, a volta exata à posição inicial.
+- **[Refeito]** A primeira versão do teste das 30 jogadas usava pedras que eu achava bloqueadas, mas que podiam andar, e o ajudante do teste escolhia lances de pedra, que zeram a contagem. Corrigido: o ajudante só escolhe lances de dama, e a posição passou a ter só duas damas.
+- **Total: 64 testes passando, em cerca de 3 segundos.** Marco 2 (Etapas 3 e 4) concluído.

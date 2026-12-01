@@ -20,3 +20,10 @@ O regulamento de competição usado no Brasil (CODEX, Art. 89) remete as regras 
 - **Golpe turco:** as peças capturadas só saem do tabuleiro no fim da sequência, e uma mesma peça não pode ser saltada duas vezes (FMJD 4.8 e 4.11).
 - A pedra que passa pela última linha no meio de uma captura e continua capturando segue como pedra (FMJD 4.16.2).
 - Notação algébrica (FMJD 8.5): `c3-d4` para o lance simples e `c3:e5:c7` para a captura, sempre com o caminho completo.
+
+### Fim de jogo e empate
+
+- **Derrota:** perde o lado que, na sua vez, não tem peças ou não tem lances legais (FMJD 6.1).
+- **Empate por lances só de damas:** 15 lances seguidos de cada lado (30 jogadas) só com damas, sem mover pedras e sem captura (FMJD 7.2.5).
+- **Empate por tripla repetição:** a mesma posição, com o mesmo lado a jogar, aparece pela terceira vez (FMJD 7.2.3).
+- As outras regras de empate da FMJD para finais específicos (7.2.4 e 7.2.6 a 7.2.8) não estão implementadas.
