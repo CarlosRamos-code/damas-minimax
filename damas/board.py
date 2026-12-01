@@ -91,6 +91,29 @@ def _calcular_vizinhos() -> list[dict[tuple[int, int], int]]:
 VIZINHOS = _calcular_vizinhos()
 
 
+def _calcular_raios() -> list[dict[tuple[int, int], tuple[int, ...]]]:
+    raios: list[dict[tuple[int, int], tuple[int, ...]]] = [{} for _ in range(NUM_CASAS + 1)]
+    for casa in CASAS:
+        for direcao in DIRECOES:
+            caminho = []
+            atual = VIZINHOS[casa].get(direcao)
+            while atual is not None:
+                caminho.append(atual)
+                atual = VIZINHOS[atual].get(direcao)
+            raios[casa][direcao] = tuple(caminho)
+    return raios
+
+
+# RAIOS[casa][direcao] -> casas da diagonal a partir da casa (exclusive), em ordem, até a borda.
+# Usado pela dama voadora.
+RAIOS = _calcular_raios()
+
+
+def linha_promocao(lado: int) -> int:
+    """Índice (0–7) da última linha para o lado: linha 8 para as brancas, linha 1 para as pretas."""
+    return 7 if lado == BRANCAS else 0
+
+
 def _casas_iniciais() -> list[int]:
     casas = [VAZIO] * (NUM_CASAS + 1)
     for casa in range(1, 13):  # linhas 1–3

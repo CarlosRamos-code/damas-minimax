@@ -48,13 +48,20 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
 - **[Decisão]** O formato de posição é o FEN do PDN, com as casas em notação algébrica, para ficar coerente com o `A0` do GameType 26. Exemplo: `W:Wa1,c1,...:Bb6,...`, com `K` antes da casa quando a peça é dama.
   - Ressalva: a gramática do PDN aceita casas numéricas e algébricas, mas não amarra explicitamente o formato ao GameType. O uso de casas algébricas no FEN é uma **inferência** a partir do `A0`.
 
-### Pendências registradas
-- **[Pendente — Etapa 4] Regra de empate: as fontes divergem.**
+### Pendências registradas (resolvidas em 2026-12-01, ver abaixo)
+- Regra de empate: as fontes divergem.
   - FMJD 7.2.5: empate após **15** lances seguidos só de damas, sem mover pedras e sem captura.
   - CODEX Art. 59 B: **20** lances.
   - As duas preveem a tripla repetição (FMJD 7.2.3, CODEX 59 C).
-  - O autor precisa escolher antes da Etapa 4.
-- **[Pendente — Etapa 3]** Nenhuma das fontes diz com todas as letras o que acontece quando a captura da pedra **termina** na última linha. A leitura de FMJD 3.6 e 4.16.3 é que ela vira dama. Confirmar antes de implementar.
+- Nenhuma das fontes diz com todas as letras o que acontece quando a captura da pedra **termina** na última linha.
+
+## 2026-12-01 — Decisões sobre as pendências
+
+- **[Decisão — Etapa 4]** Regra de empate da FMJD:
+  - empate após **15 lances seguidos só de damas**, sem mover pedras e sem captura (FMJD 7.2.5);
+  - **tripla repetição** da mesma posição com o mesmo lado a jogar (FMJD 7.2.3).
+  - Motivo: a FMJD é a fonte das regras do jogo; o CODEX é um regulamento regional de competição.
+- **[Decisão — Etapa 3]** A pedra cuja captura **termina** na última linha é promovida a dama. É a leitura de FMJD 3.6 e 4.16.3. Só não há promoção quando a pedra passa pela última linha e continua capturando (4.16.2).
 
 ## 2026-12-01 — Etapa 1: tabuleiro
 
@@ -69,3 +76,17 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
   - vazio = 0;
   - o sinal indica a cor, o que facilita a geração de lances.
 - Exibição no terminal: `b` = pedra branca, `B` = dama branca, `p` = pedra preta, `P` = dama preta, `.` = casa escura vazia. A linha 8 aparece em cima.
+
+## 2026-12-01 — Etapa 2: lances simples
+
+- `damas/rules.py`:
+  - `Lance` é imutável, com `caminho` (origem, casas de pouso, destino), `capturadas` e `promove`;
+  - `lances_simples(pos)` devolve os lances em ordem determinística (por caminho).
+- `damas/board.py` ganhou duas tabelas pré-calculadas:
+  - `RAIOS[casa][direção]`: as casas da diagonal até a borda, usadas pela dama voadora;
+  - `linha_promocao(lado)`: a última linha de cada lado.
+- **Promoção:** nesta etapa, o lance só **marca** a promoção (`promove=True` quando a pedra para na última linha). A troca da pedra pela dama no tabuleiro acontece em "aplicar lance", na Etapa 4 (`game.py`), como prevê o plano.
+- **Notação do lance simples:** `c3-d4` (FMJD 8.5.2). A notação de captura (`:`) entra na Etapa 3.
+- Ainda não existe uma função `lances_legais`. Ela só faz sentido com captura obrigatória e lei da maioria (Etapa 3); criá-la agora devolveria lances ilegais em posições com captura.
+- **Testes:** posição inicial com 7 lances para cada lado; pedra isolada, na borda e bloqueada; dama no centro (13 lances), no canto (grande diagonal), bloqueada, cercada e andando para trás; promoção das brancas e das pretas.
+- **Marco 1 (Etapas 0–2) concluído.**
