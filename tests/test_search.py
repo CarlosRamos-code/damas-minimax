@@ -273,3 +273,251 @@ def test_agente_escolhe_o_mesmo_lance_com_minimax_e_alphabeta():
             assert a in melhores_lances(agente_m.ultimo_resultado)
         else:
             assert a == m
+
+
+# ================================================================ Etapa 8: ID, TT, PV e eventos
+
+from damas import zobrist  # noqa: E402
+from damas.evaluation import avaliar  # noqa: E402
+from damas.game import fazer_lance  # noqa: E402
+from damas.search import buscar  # noqa: E402
+from damas.trace import Gravador  # noqa: E402
+
+
+def _partidas_com_historico(n_partidas=10, passo=7, semente=11):
+    """Partidas reais em andamento (com histórico), para testar empates e a tabela juntos."""
+    rng = random.Random(semente)
+    partidas = []
+    for _ in range(n_partidas):
+        completa = jogar_partida(AgenteAleatorio(rng.random()), AgenteAleatorio(rng.random()))
+        lances = completa.lances
+        for corte in range(passo, len(lances), passo):
+            partida = Partida()
+            for lance in lances[:corte]:
+                partida.jogar(lance)
+            partidas.append(partida)
+    return partidas
+
+
+PARTIDAS = _partidas_com_historico()
+
+
+def _mesmo_resultado(a, b):
+    assert a.valor == pytest.approx(b.valor)
+    exatos_a = {v.lance: v.valor for v in a.valores_raiz if v.bound == EXATO}
+    exatos_b = {v.lance: v.valor for v in b.valores_raiz if v.bound == EXATO}
+    comuns = exatos_a.keys() & exatos_b.keys()
+    assert {l: exatos_a[l] for l in comuns} == pytest.approx({l: exatos_b[l] for l in comuns})
+    sem_poda = not any(v.bound == PODADO for v in a.valores_raiz + b.valores_raiz)
+    if sem_poda:
+        assert set(melhores_lances(a)) == set(melhores_lances(b))
+
+
+# ---------------------------------------------------------------- Zobrist
+
+def test_hash_igual_para_a_mesma_posicao_por_ordens_diferentes():
+    def jogar(textos):
+        pos = posicao_inicial()
+        for texto in textos:
+            fazer_lance(pos, encontrar_lance(pos, texto))
+        return pos
+
+    a = jogar(["c3-d4", "b6-a5", "g3-h4"])
+    b = jogar(["g3-h4", "b6-a5", "c3-d4"])
+    assert a == b
+    assert zobrist.hash_posicao(a) == zobrist.hash_posicao(b)
+
+
+def test_hash_muda_com_o_lado_a_jogar():
+    pos = posicao_inicial()
+    outra = pos.copia()
+    outra.lado = PRETAS
+    assert zobrist.hash_posicao(pos) != zobrist.hash_posicao(outra)
+
+
+def test_hash_incremental_igual_ao_calculado_do_zero():
+    rng = random.Random(3)
+    for _ in range(20):
+        pos = posicao_inicial()
+        h = zobrist.hash_posicao(pos)
+        while lances_legais(pos):
+            lance = rng.choice(lances_legais(pos))
+            h = zobrist.atualizar(h, pos, lance)
+            fazer_lance(pos, lance)
+            assert h == zobrist.hash_posicao(pos)
+
+
+# ---------------------------------------------------------------- transposition table
+
+@pytest.mark.parametrize("profundidade", [3, 4, 5])
+def test_mesmo_resultado_com_e_sem_transposition_table(profundidade):
+    for pos in AMOSTRA[::3]:
+        _mesmo_resultado(alphabeta(pos, profundidade, usar_tt=True), alphabeta(pos, profundidade))
+        _mesmo_resultado(buscar(pos, profundidade, usar_tt=True), buscar(pos, profundidade, usar_tt=False))
+
+
+def test_mesmo_resultado_com_e_sem_tt_em_partidas_com_historico():
+    """Inclui finais com damas e histórico de repetições: a tabela não pode mudar o resultado."""
+    for partida in PARTIDAS:
+        if partida.terminada:
+            continue
+        com = buscar(partida, 5, usar_tt=True)
+        sem = buscar(partida, 5, usar_tt=False)
+        _mesmo_resultado(com, sem)
+
+
+def test_tt_com_historico_bate_com_minimax():
+    for partida in PARTIDAS[::2]:
+        if not partida.terminada:
+            assert buscar(partida, 4, usar_tt=True).valor == pytest.approx(minimax(partida, 4).valor)
+
+
+def test_tt_reduz_os_nos_expandidos():
+    com = buscar(posicao_inicial(), 7, usar_tt=True)
+    sem = buscar(posicao_inicial(), 7, usar_tt=False)
+    assert com.acertos_tt > 0
+    assert com.nos_expandidos < sem.nos_expandidos
+
+
+# ---------------------------------------------------------------- iterative deepening
+
+@pytest.mark.parametrize("profundidade", [1, 3, 5])
+def test_iterative_deepening_da_o_mesmo_valor_que_alphabeta(profundidade):
+    for pos in AMOSTRA[::4] + [posicao_inicial()]:
+        _mesmo_resultado(buscar(pos, profundidade), alphabeta(pos, profundidade))
+
+
+def test_iteracao_seguinte_comeca_pelo_melhor_lance_da_anterior():
+    gravador = Gravador()
+    buscar(posicao_inicial(), 5, on_event=gravador)
+    eventos = gravador.eventos
+    melhores = {e["profundidade"]: e["melhor_lance"]["notacao"] for e in eventos if e["tipo"] == "depth_done"}
+    for profundidade in range(2, 6):
+        primeiro = next(e for e in eventos if e["tipo"] == "root_move" and e["profundidade"] == profundidade)
+        assert primeiro["lance"]["notacao"] == melhores[profundidade - 1]
+
+
+def test_limite_de_tempo_sempre_conclui_a_profundidade_1():
+    resultado = buscar(posicao_inicial(), tempo_limite=0.0)
+    assert resultado.profundidade == 1
+    assert resultado.melhor_lance in lances_legais(posicao_inicial())
+
+
+def test_limite_de_tempo_devolve_iteracao_completa():
+    resultado = buscar(posicao_inicial(), tempo_limite=0.3)
+    assert resultado.profundidade >= 1
+    assert resultado.valor == pytest.approx(alphabeta(posicao_inicial(), resultado.profundidade).valor)
+
+
+def test_buscar_exige_algum_limite():
+    with pytest.raises(ValueError):
+        buscar(posicao_inicial())
+
+
+# ---------------------------------------------------------------- principal variation
+
+def _jogar_pv(pos, pv):
+    pos = pos.copia()
+    for lance in pv:
+        assert lance in lances_legais(pos)
+        fazer_lance(pos, lance)
+    return pos
+
+
+@pytest.mark.parametrize("usar_tt", [False, True])
+def test_pv_de_cada_lance_da_raiz_e_uma_sequencia_legal(usar_tt):
+    for pos in AMOSTRA[::4] + [posicao_inicial()]:
+        resultado = buscar(pos, 4, usar_tt=usar_tt)
+        for v in resultado.valores_raiz:
+            if v.bound == PODADO:
+                continue
+            assert v.pv[0] == v.lance
+            assert len(v.pv) <= 4
+            _jogar_pv(pos, v.pv)
+
+
+def test_pv_sem_tt_leva_a_folha_com_o_valor_do_lance():
+    """Sem transposition table, o valor de cada lance da raiz é a avaliação da folha da sua PV."""
+    for pos in AMOSTRA[::4] + [posicao_inicial()]:
+        resultado = alphabeta(pos, 4, usar_tt=False)
+        jogador = pos.lado
+        for v in resultado.valores_raiz:
+            if v.bound == PODADO or abs(v.valor) > 900 or v.valor == 0.0:
+                continue  # fins de jogo e empates não são folhas avaliadas
+            folha = _jogar_pv(pos, v.pv)
+            if len(v.pv) == 4:
+                assert avaliar(folha, jogador, "posicional") == pytest.approx(v.valor)
+
+
+def test_pv_do_minimax_tambem_e_legal():
+    resultado = minimax(posicao_inicial(), 3)
+    for v in resultado.valores_raiz:
+        assert len(v.pv) == 3
+        _jogar_pv(posicao_inicial(), v.pv)
+
+
+def test_pv_do_melhor_lance():
+    resultado = buscar(carregar("W:Wa3,e3,b4,d4:Bg5,e7,g7"), 4, funcao="material")
+    assert resultado.pv[0].notacao() == "e3-f4"
+    assert len(resultado.pv) == 3  # vitória no ply 3
+
+
+# ---------------------------------------------------------------- eventos
+
+def test_mesmo_resultado_com_e_sem_on_event():
+    for pos in AMOSTRA[::6] + [posicao_inicial()]:
+        com = buscar(pos, 4, on_event=Gravador())
+        sem = buscar(pos, 4)
+        _mesmo_resultado(com, sem)
+        assert (com.nos_visitados, com.nos_expandidos, com.cortes) == (sem.nos_visitados, sem.nos_expandidos, sem.cortes)
+
+
+def test_sequencia_de_eventos():
+    gravador = Gravador()
+    resultado = buscar(posicao_inicial(), 3, on_event=gravador)
+    tipos = [e["tipo"] for e in gravador.eventos]
+    assert tipos[0] == "search_start" and tipos[-1] == "best_move"
+    assert tipos.count("depth_done") == 3
+    for profundidade in (1, 2, 3):
+        da_iteracao = [e for e in gravador.eventos if e.get("profundidade") == profundidade and e["tipo"] in ("root_move", "cutoff")]
+        assert len(da_iteracao) == len(lances_legais(posicao_inicial()))
+    final = gravador.eventos[-1]
+    assert final["lance"]["notacao"] == resultado.melhor_lance.notacao()
+    assert final["pv"] == [l.notacao() for l in resultado.pv]
+
+
+def test_evento_de_cutoff_na_raiz():
+    gravador = Gravador()
+    buscar(carregar("B:Wa5,c5:BKc1,Kg1,c7,g7,d8,h8"), 2, on_event=gravador)
+    assert any(e["tipo"] == "cutoff" for e in gravador.eventos)
+
+
+def _finais_de_damas_com_repeticao(n=40, semente=5):
+    """Finais com poucas damas, jogados ao acaso por alguns lances, para criar histórico com
+    posições repetidas e contagem de jogadas só de damas maior que zero."""
+    from damas.board import CASAS, DAMA_BRANCA, DAMA_PRETA, Posicao
+
+    rng = random.Random(semente)
+    partidas = []
+    while len(partidas) < n:
+        pos = Posicao(lado=rng.choice([BRANCAS, PRETAS]))
+        casas = rng.sample(list(CASAS), 4)
+        pos.casas[casas[0]] = pos.casas[casas[1]] = DAMA_BRANCA
+        pos.casas[casas[2]] = pos.casas[casas[3]] = DAMA_PRETA
+        partida = Partida(pos)
+        for _ in range(rng.randint(6, 20)):
+            if partida.terminada:
+                break
+            partida.jogar(rng.choice(partida.legais))
+        if not partida.terminada and max(partida.repeticoes.values()) >= 2:
+            partidas.append(partida)
+    return partidas
+
+
+def test_tt_nao_muda_o_resultado_com_repeticoes_no_historico():
+    for partida in _finais_de_damas_com_repeticao():
+        assert max(partida.repeticoes.values()) >= 2
+        com = buscar(partida, 4, usar_tt=True)
+        sem = buscar(partida, 4, usar_tt=False)
+        _mesmo_resultado(com, sem)
+        assert buscar(partida, 3, usar_tt=True).valor == pytest.approx(minimax(partida, 3).valor)

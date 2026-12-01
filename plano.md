@@ -308,3 +308,56 @@ Legenda: **[Decisão]** escolha aprovada pelo autor · **[Fonte]** fato tirado d
   - a ordenação não muda o valor;
   - o agente com os dois algoritmos.
 - **Total: 135 testes passando, em cerca de 33 segundos.** A maior parte do tempo vai para as comparações com o minimax sem poda.
+
+## 2026-12-01 — Etapa 8: iterative deepening, transposition table, PV e eventos
+
+- **[Decisão]** O Zobrist hashing usa a semente 42 (`damas/zobrist.py`). O hash é atualizado de forma incremental a cada lance.
+- **[Decisão, com ajuste]** A recomendação aprovada era "não gravar na tabela os resultados de buscas em que um empate por histórico foi detectado".
+  - Na implementação, ficou claro que isso não basta: um valor gravado a partir de um caminho sem repetições pode ser **lido** em outro caminho em que haveria uma tripla repetição mais adiante.
+  - A regra implementada é mais segura e tem a mesma intenção: a tabela (consulta e gravação) só é usada em posições alcançadas por um **lance irreversível** (movimento de pedra ou captura), ou seja, com contagem de jogadas só de damas igual a 0.
+  - Depois de um lance irreversível, nenhuma posição anterior pode se repetir e a contagem volta a zero. Então o valor não depende do caminho, e o teste "mesmo resultado com e sem tabela" fica garantido por construção.
+  - O custo é o previsto: a tabela não ajuda nos trechos só de damas.
+- **Transposition table:**
+  - cada entrada guarda a profundidade restante, o valor, o tipo de bound (`exact`, `lower bound` ou `upper bound`) e o melhor lance;
+  - uma entrada é substituída quando a nova busca foi pelo menos tão profunda;
+  - vitória e derrota são convertidas para a distância a partir do nó ao entrar na tabela, e de volta ao sair;
+  - a tabela dura uma busca (todas as iterações do iterative deepening).
+- **`buscar(raiz, profundidade_max, tempo_limite, ...)`:**
+  - iterative deepening em que cada iteração começa pelo melhor lance da anterior; nos nós internos, o primeiro lance é o melhor guardado na tabela;
+  - com limite de tempo, a iteração interrompida é descartada e vale a última concluída (a profundidade 1 sempre termina);
+  - as contagens de nós somam todas as iterações.
+- `alphabeta()` continua sendo uma busca numa única profundidade, agora com as opções `usar_tt` (desligada por padrão) e `on_event`.
+- **Principal variation:**
+  - cada `ValorRaiz` tem a sua `pv`, e `ResultadoBusca.pv` é a PV do melhor lance;
+  - quando a tabela corta a busca, a PV é completada seguindo os melhores lances guardados nela, enquanto forem legais;
+  - o minimax também passou a devolver PV.
+- **Eventos (`on_event`):**
+  - `search_start`, `root_move` (lance, valor, bound, PV), `cutoff`, `depth_done` (nós, cortes, acertos da tabela, tempo) e `best_move`;
+  - os eventos usam só tipos de JSON, e os lances vêm em notação algébrica.
+- `damas/trace.py`: `Gravador` (callback que acumula os eventos), `gravar` e `carregar`.
+- **Medições na posição inicial (função posicional):**
+
+  | Profundidade | Alpha-beta direto | Iterative deepening + tabela | Iterative deepening sem tabela |
+  |---|---|---|---|
+  | 6 | 2 187 nós, 0.33 s | 1 641 nós, 0.25 s | 3 140 nós |
+  | 7 | 6 179 nós, 0.85 s | 3 603 nós, 0.52 s | 9 099 nós |
+  | 8 | 13 027 nós, 1.8 s | 7 631 nós, 1.0 s | 20 224 nós, 2.9 s |
+
+  Os valores foram idênticos nas três versões.
+- **Testes:**
+  - Zobrist: transposição por ordens diferentes, lado a jogar e hash incremental igual ao calculado do zero;
+  - mesmo resultado com e sem tabela, em posições de partidas, em partidas com histórico e num teste de estresse com finais só de damas e posições repetidas no histórico, comparado também com o minimax;
+  - a tabela reduz os nós expandidos;
+  - iterative deepening igual ao alpha-beta;
+  - cada iteração começa pelo melhor lance da anterior;
+  - limite de tempo;
+  - PV legal; sem tabela, a folha da PV tem exatamente o valor do lance (253 folhas conferidas);
+  - mesmo resultado com e sem `on_event`;
+  - sequência de eventos;
+  - evento de cutoff;
+  - ida e volta do trace (`tests/test_trace.py`).
+- **[Refeito]**
+  - A primeira amostra de "partidas com histórico" não tinha nenhuma posição repetida no histórico, que é justamente o caso arriscado para a tabela. Foi acrescentado um teste dirigido, com finais de damas jogados ao acaso.
+  - Esse teste levava 16 s com o minimax na profundidade 4; a comparação com o minimax passou para a profundidade 3.
+- **Total: 162 testes passando, em cerca de 76 segundos.** As comparações com o minimax sem poda dominam o tempo.
+- **Marco 4 (Etapas 8 e 9)** fica concluído com a Etapa 9 (scripts).
