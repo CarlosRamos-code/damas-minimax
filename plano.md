@@ -418,6 +418,11 @@ Os valores foram idênticos em todas as profundidades.
   - `lances_legais`: o fator real da posição, usado no gráfico "ao longo da partida" da Etapa 11;
   - `fator_efetivo` = nós visitados^(1/profundidade): mostra quanto a poda reduziu a árvore.
 - **[Decisão] Comparações entre algoritmos** (minimax × alpha-beta, ganho do move ordering e da tabela): ficam num script separado, que roda todos os algoritmos nas **mesmas posições, na mesma profundidade e com a mesma avaliação**. As posições saem das partidas do torneio, numa amostra separada por fase da partida (abertura, meio-jogo e final com damas). Como todos os algoritmos dão o mesmo valor (garantido pelos testes), a comparação mede a diferença real entre eles, que é de custo.
+- **[Decisão] Fases da partida,** usadas na comparação entre algoritmos e, mais adiante, na Etapa 21:
+  - **abertura:** até a jogada 20 (10 lances de cada lado) e sem nenhuma dama no tabuleiro;
+  - **final com damas:** pelo menos uma dama no tabuleiro;
+  - **meio-jogo:** todo o resto.
+  - A presença de dama define o final porque a dama voadora muda a natureza da busca: aumenta muito o número de lances possíveis.
 - **Testes (`tests/test_tournament.py`):**
   - 49 aberturas distintas;
   - o plano completo joga cada abertura com as duas cores e não tem autoconfronto (3 528 partidas);
