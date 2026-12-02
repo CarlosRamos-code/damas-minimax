@@ -11,7 +11,7 @@ from typing import Callable, Protocol
 from damas.board import BRANCAS, Posicao, texto_tabuleiro
 from damas.game import Partida
 from damas.rules import Lance, encontrar_lance
-from damas.search import alphabeta, melhores_lances, minimax
+from damas.search import alphabeta, buscar, melhores_lances, minimax
 
 
 class Agente(Protocol):
@@ -56,10 +56,14 @@ class AgenteHumano:
 class AgenteMinimax:
     """Joga o melhor lance segundo o minimax com depth limit.
 
-    algoritmo: "alphabeta" (padrão, mesmo valor e mais rápido) ou "minimax" (sem pruning).
-    Desempate entre lances de mesmo valor: sem semente, o primeiro em ordem de caminho
-    (determinístico); com semente, sorteio reprodutível entre os empatados. Os dois algoritmos
-    encontram o mesmo conjunto de empatados, então escolhem o mesmo lance.
+    algoritmo:
+    - "id" (padrão): iterative deepening com transposition table até a profundidade fixa;
+    - "alphabeta": alpha-beta numa única profundidade, sem transposition table;
+    - "minimax": sem pruning.
+    Os três dão o mesmo valor. Desempate entre lances de mesmo valor: sem semente, o primeiro em
+    ordem de caminho (determinístico); com semente, sorteio reprodutível entre os empatados. Os
+    algoritmos encontram o mesmo conjunto de empatados, então escolhem o mesmo lance (exceto quando
+    há mais de uma vitória imediata: aí o alpha-beta poda as demais).
     """
 
     def __init__(
@@ -67,9 +71,9 @@ class AgenteMinimax:
         profundidade: int,
         funcao: str = "posicional",
         semente: int | float | None = None,
-        algoritmo: str = "alphabeta",
+        algoritmo: str = "id",
     ) -> None:
-        if algoritmo not in ("alphabeta", "minimax"):
+        if algoritmo not in ("id", "alphabeta", "minimax"):
             raise ValueError(f"algoritmo desconhecido: {algoritmo!r}")
         self.profundidade = profundidade
         self.funcao = funcao
@@ -78,8 +82,12 @@ class AgenteMinimax:
         self.ultimo_resultado = None
 
     def escolher_lance(self, partida: Partida) -> Lance:
-        buscar = alphabeta if self.algoritmo == "alphabeta" else minimax
-        self.ultimo_resultado = buscar(partida, self.profundidade, self.funcao)
+        if self.algoritmo == "id":
+            self.ultimo_resultado = buscar(partida, self.profundidade, funcao=self.funcao)
+        elif self.algoritmo == "alphabeta":
+            self.ultimo_resultado = alphabeta(partida, self.profundidade, self.funcao)
+        else:
+            self.ultimo_resultado = minimax(partida, self.profundidade, self.funcao)
         empatados = sorted(melhores_lances(self.ultimo_resultado), key=lambda l: l.caminho)
         if self.rng is None:
             return empatados[0]

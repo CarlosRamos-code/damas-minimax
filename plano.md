@@ -376,3 +376,24 @@ Os valores foram idênticos em todas as profundidades.
   - Esse teste levava 16 s com o minimax na profundidade 4; a comparação com o minimax passou para a profundidade 3.
 - **Total: 162 testes passando, em cerca de 76 segundos.** As comparações com o minimax sem poda dominam o tempo.
 - **[Decisão, para a Etapa 9 em diante]** Os scripts e o agente do torneio usam o iterative deepening com tabela, sempre com profundidade fixa e sem limite de tempo nos experimentos. Dá o mesmo valor e é cerca de 2× mais rápido na profundidade 8. O alpha-beta direto e o minimax continuam disponíveis por parâmetro, para as comparações da Etapa 11.
+
+## Etapa 9: scripts de uso
+
+- **[Decisão]** O `AgenteMinimax` passou a usar por padrão o iterative deepening com transposition table até a profundidade fixa (`algoritmo="id"`). O alpha-beta direto (`"alphabeta"`) e o minimax (`"minimax"`) continuam disponíveis. Os três escolhem o mesmo lance, exceto quando há mais de uma vitória imediata; o teste do agente passou a cobrir também o `"id"`.
+- `scripts/play.py`: humano × agente no terminal.
+  - Opções: `--profundidade` (padrão 6), `--avaliacao` (padrão `posicional`), `--cor` do humano (padrão `brancas`), `--posicao` em FEN e `--semente` para o desempate.
+  - A cada lance, o agente mostra o valor, os nós expandidos e o tempo. No fim, aparecem o resultado e o motivo.
+- `scripts/analyze.py`: recebe uma posição em FEN e imprime o melhor lance, o valor (do ponto de vista de quem joga), a principal variation, a profundidade, os nodes expanded e o tempo.
+  - `--trace <arquivo>` salva os eventos da busca em JSON.
+  - Uma posição inválida gera uma mensagem de erro clara.
+  - O `--explicar` entra na Etapa 12, quando a explicação existir.
+- Vitória e derrota aparecem como "vitória em N jogadas" ou "derrota em N jogadas", em vez do valor bruto (ex.: 997).
+- **Problema: `python scripts/play.py` não encontrava o pacote `damas`.** Executado assim, o Python só coloca a pasta `scripts/` no caminho de importação.
+  - **[Decisão]** Um módulo comum, `scripts/_comum.py`, acrescenta a raiz do projeto ao caminho, e os comandos do README ficam exatamente como no plano. Um teste roda o `analyze.py` pela linha de comando para garantir isso.
+- **[Decisão]** As duas funções `main()` recebem a entrada e a saída como parâmetros, o que permite testá-las sem teclado.
+- O README ganhou a seção "Uso": o formato das posições e dos lances, e os comandos de `play.py` e `analyze.py` com as opções.
+- **Testes (`tests/test_scripts.py`):**
+  - `analyze.py`: imprime melhor lance, valor, PV, nós e tempo; salva o trace; recusa posição inválida; trata a posição sem lances; roda pela linha de comando;
+  - `play.py`: o humano vence (com uma tentativa ilegal antes); o agente joga com as brancas quando o humano escolhe as pretas; recusa uma avaliação desconhecida.
+- **[Refeito]** Dois testes da primeira versão estavam mal escritos: um tinha uma expressão confusa na entrada simulada, e o outro dependia de um empate incerto. Foram reescritos com entradas determinísticas.
+- **Total: 170 testes passando, em cerca de 76 segundos. Marco 4 (Etapas 8 e 9) concluído.**

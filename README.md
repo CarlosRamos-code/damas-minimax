@@ -28,6 +28,30 @@ O regulamento de competição usado no Brasil (CODEX, Art. 89) remete as regras 
 - **Empate por tripla repetição:** a mesma posição, com o mesmo lado a jogar, aparece pela terceira vez (FMJD 7.2.3).
 - As outras regras de empate da FMJD para finais específicos (7.2.4 e 7.2.6 a 7.2.8) não estão implementadas.
 
+## Uso
+
+As posições são escritas no formato FEN do PDN, com as casas em notação algébrica: o lado a jogar (`W` ou `B`), as casas das brancas e as casas das pretas, com `K` antes das damas. A posição inicial, por exemplo, é `W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8`.
+
+Os lances são escritos com o caminho completo: `c3-d4` para um lance simples, `c3:e5:c7` para uma captura (também se aceita `x` no lugar de `:`).
+
+### Jogar contra o agente no terminal
+
+```bash
+python scripts/play.py --profundidade 6 --avaliacao posicional
+python scripts/play.py --cor pretas --profundidade 4
+```
+
+Opções: `--profundidade` (padrão 6), `--avaliacao` (`material`, `posicional` ou `mobilidade`; padrão `posicional`), `--cor` (`brancas` ou `pretas`), `--posicao` (posição inicial em FEN) e `--semente` (desempate entre lances de mesmo valor).
+
+### Analisar uma posição
+
+```bash
+python scripts/analyze.py --posicao "W:Wa3,e3,b4,d4:Bg5,e7,g7" --profundidade 8
+python scripts/analyze.py --posicao "W:Wa3,e3,b4,d4:Bg5,e7,g7" --profundidade 8 --trace traces/minha_posicao.json
+```
+
+Imprime o melhor lance, o valor, a principal variation, os nodes expanded e o tempo. Com `--trace`, salva em JSON os eventos da busca. A busca usa iterative deepening com transposition table, na profundidade pedida.
+
 ## Limitações e próximos passos
 
 - **Quiescence search (considerada, mas não aplicada a princípio).** A busca para no depth limit mesmo quando há uma captura obrigatória pendente. Assim, uma folha pode ser avaliada no meio de uma troca, antes de a peça ser recapturada (efeito de horizonte). A quiescence search prolongaria a busca enquanto houver captura obrigatória. Ela ficou de fora para manter o escopo do plano e para que a comparação entre minimax e alpha-beta não se misture com outra mudança na busca.

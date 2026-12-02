@@ -265,14 +265,16 @@ def test_agente_escolhe_o_mesmo_lance_com_minimax_e_alphabeta():
     for pos in AMOSTRA:
         semente = rng.random()
         partida = Partida(pos)
-        agente_a = AgenteMinimax(3, semente=semente, algoritmo="alphabeta")
         agente_m = AgenteMinimax(3, semente=semente, algoritmo="minimax")
-        a, m = agente_a.escolher_lance(partida), agente_m.escolher_lance(partida)
-        houve_poda = any(v.bound == PODADO for v in agente_a.ultimo_resultado.valores_raiz)
-        if houve_poda:
-            assert a in melhores_lances(agente_m.ultimo_resultado)
-        else:
-            assert a == m
+        m = agente_m.escolher_lance(partida)
+        for algoritmo in ("alphabeta", "id"):
+            agente = AgenteMinimax(3, semente=semente, algoritmo=algoritmo)
+            lance = agente.escolher_lance(partida)
+            houve_poda = any(v.bound == PODADO for v in agente.ultimo_resultado.valores_raiz)
+            if houve_poda:
+                assert lance in melhores_lances(agente_m.ultimo_resultado)
+            else:
+                assert lance == m
 
 
 # ================================================================ Etapa 8: ID, TT, PV e eventos
