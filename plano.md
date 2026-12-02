@@ -397,3 +397,34 @@ Os valores foram idênticos em todas as profundidades.
   - `play.py`: o humano vence (com uma tentativa ilegal antes); o agente joga com as brancas quando o humano escolhe as pretas; recusa uma avaliação desconhecida.
 - **[Refeito]** Dois testes da primeira versão estavam mal escritos: um tinha uma expressão confusa na entrada simulada, e o outro dependia de um empate incerto. Foram reescritos com entradas determinísticas.
 - **Total: 170 testes passando, em cerca de 76 segundos. Marco 4 (Etapas 8 e 9) concluído.**
+
+## Etapa 10: torneio
+
+- **Configurações:** profundidades 2, 4 e 6 × as três evaluation functions = 9 configurações, todos contra todos (36 confrontos). Uma configuração não joga contra ela mesma, porque isso não entra na matriz de confronto.
+- **Problema: com agentes determinísticos, as partidas de um confronto seriam quase iguais.** A variedade viria só dos desempates sorteados.
+  - **[Decisão]** As aberturas são os 2 primeiros meio-lances (um lance das brancas e a resposta das pretas). Da posição inicial saem exatamente **49 aberturas**.
+  - **[Decisão]** Inicialmente, o plano de 20 partidas por confronto cobriria só 10 das 49 aberturas. Como a variedade das partidas é um dado importante, o torneio joga **todas as 49 aberturas**, cada uma duas vezes por confronto, com as cores trocadas. São 98 partidas por confronto e **3 528 no total**. Todos os confrontos usam as mesmas aberturas, o que deixa a comparação mais justa que um sorteio.
+  - Cada configuração joga metade das partidas com as brancas e metade com as pretas, como pede o plano ("alternar quem começa").
+- **Semente fixa (42):** define a semente de desempate de cada agente em cada partida. Uma mesma partida, jogada de novo, sai idêntica (há teste para isso).
+- **Profundidade fixa, nunca limite de tempo.** Os agentes usam iterative deepening com transposition table até a profundidade da configuração.
+- **Estimativa de custo,** medida antes, numa partida em cada profundidade: 0.7 s na profundidade 2, 7.7 s na 4 e 20.5 s na 6. Jogadas uma de cada vez, as 3 528 partidas levariam cerca de 10 h.
+  - **[Decisão]** As partidas rodam **em paralelo** (12 processos numa máquina de 16 núcleos). Cada partida é independente e tem semente própria, então os resultados e as contagens de nós não mudam. **O tempo medido por lance fica inflado pela concorrência**; por isso a análise se apoia nos nós, que não dependem da máquina. Com `--processos 1`, os tempos saem sem essa interferência.
+  - As partidas mais caras (com maior profundidade) entram primeiro na fila, para equilibrar a carga entre os processos.
+- **Retomável:** cada partida é gravada assim que termina. Ao rodar de novo, as partidas já gravadas são puladas, e os lances de uma partida interrompida antes do registro são descartados.
+- **Saídas:**
+  - `results/partidas.csv`: configurações das brancas e das pretas, abertura, sementes, vencedor (cor e configuração), motivo do fim e número de jogadas;
+  - `results/lances.csv`: um lance por linha, com configuração, lance, valor, número de lances legais, nós visitados e expandidos, cortes, acertos da tabela, fator de ramificação efetivo e tempo.
+- **[Decisão] Fator de ramificação:** são gravadas duas medidas.
+  - `lances_legais`: o fator real da posição, usado no gráfico "ao longo da partida" da Etapa 11;
+  - `fator_efetivo` = nós visitados^(1/profundidade): mostra quanto a poda reduziu a árvore.
+- **[Decisão] Comparações entre algoritmos** (minimax × alpha-beta, ganho do move ordering e da tabela): ficam num script separado, que roda todos os algoritmos nas **mesmas posições, na mesma profundidade e com a mesma avaliação**. As posições saem das partidas do torneio, numa amostra separada por fase da partida (abertura, meio-jogo e final com damas). Como todos os algoritmos dão o mesmo valor (garantido pelos testes), a comparação mede a diferença real entre eles, que é de custo.
+- **Testes (`tests/test_tournament.py`):**
+  - 49 aberturas distintas;
+  - o plano completo joga cada abertura com as duas cores e não tem autoconfronto (3 528 partidas);
+  - plano reduzido reprodutível;
+  - uma partida jogada de ponta a ponta;
+  - a mesma partida sai idêntica (exceto o tempo);
+  - os CSVs são gravados e a retomada não repete partidas;
+  - a retomada descarta lances de uma partida incompleta.
+- **Total: 178 testes passando, em cerca de 75 segundos.**
+- O torneio completo foi executado com `python scripts/tournament.py --semente 42`.
