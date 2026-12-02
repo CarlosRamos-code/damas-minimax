@@ -47,10 +47,19 @@ Opções: `--profundidade` (padrão 6), `--avaliacao` (`material`, `posicional` 
 
 ```bash
 python scripts/analyze.py --posicao "W:Wa3,e3,b4,d4:Bg5,e7,g7" --profundidade 8
-python scripts/analyze.py --posicao "W:Wa3,e3,b4,d4:Bg5,e7,g7" --profundidade 8 --trace traces/minha_posicao.json
+python scripts/analyze.py --posicao "W:Wa3,e3,b4,d4:Bg5,e7,g7" --profundidade 8 --trace traces/minha_posicao.json --explicar
 ```
 
-Imprime o melhor lance, o valor, a principal variation, os nodes expanded e o tempo. Com `--trace`, salva em JSON os eventos da busca. A busca usa iterative deepening com transposition table, na profundidade pedida.
+Imprime o melhor lance, o valor, a principal variation, os nodes expanded e o tempo. Com `--trace`, salva em JSON os eventos da busca. Com `--explicar`, imprime também a explicação do lance. A busca usa iterative deepening com transposition table, na profundidade pedida.
+
+## Como a explicação é gerada
+
+A explicação é montada por regras, sem LLM: é determinística e testável (`damas/explain.py`).
+
+1. **Regras do jogo, quando se aplicam:** lei da maioria, depois captura obrigatória, depois único lance legal.
+2. **Componentes da evaluation function** (material, avanço, centro, última linha, mobilidade): são calculados na folha da principal variation do melhor lance e do segundo melhor. A frase principal vem do componente com a maior diferença ponderada (ex.: "Ganha material…", "Ocupa o centro…").
+3. **Eventos da principal variation:** capturas, trocas, promoções, vitória ou derrota forçada.
+4. **Margem para o segundo melhor:** "vale 1.10 a mais que c3-d4". Se o segundo lance só tem um limite (por causa da poda), a frase diz "pelo menos".
 
 ## Limitações e próximos passos
 

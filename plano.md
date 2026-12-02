@@ -465,3 +465,41 @@ Os valores foram idênticos em todas as profundidades.
   - todos os algoritmos dão o mesmo valor, e o alpha-beta nunca expande mais nós que o minimax;
   - registro de estouro do limite de tempo;
   - o CSV é gravado e a retomada não repete medições.
+
+## Etapa 12: explicação do lance
+
+A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda estava rodando. Por isso a Etapa 12 foi feita antes dela.
+
+- `damas/explain.py`: `explicar(raiz, resultado)` devolve uma `Explicacao` estruturada:
+  - frase principal;
+  - motivo de regra;
+  - principal variation;
+  - segundo melhor lance e margem, com a indicação "pelo menos" quando o segundo só tem um bound;
+  - tabela de componentes do melhor × segundo melhor;
+  - eventos da PV.
+  - O método `texto()` formata tudo para o terminal. A mesma estrutura vai servir ao visualizador.
+- **Problema: o plano dá prioridade aos casos de regra, mas não diz a ordem entre eles.** Com duas capturas de tamanhos diferentes, o lance legal é único **por causa** da lei da maioria; dizer só "único lance legal" esconderia a razão real.
+  - **[Decisão]** Ordem de prioridade: lei da maioria > captura obrigatória > único lance legal. Quando o lance também é o único legal por causa de uma regra de captura, isso entra como complemento ("É o único lance legal.").
+- **Componentes:**
+  - são calculados na folha da principal variation do melhor lance e do segundo melhor;
+  - a frase principal vem do componente com a maior diferença **ponderada** (peso × diferença), a partir de modelos fixos ("Ganha material…", "Avança as pedras rumo à promoção…", "Ocupa o centro…", "Preserva a defesa da última linha…", "Deixa as peças com mais liberdade…").
+- **Casos especiais:**
+  - **vitória forçada:** "Leva a uma vitória forçada em N jogadas";
+  - **derrota inevitável:** "este adia a derrota o máximo possível";
+  - **empate de valor com o segundo:** a explicação diz isso com honestidade ("Tem o mesmo valor que X; foi escolhido pela ordem de busca"), em vez de inventar uma vantagem.
+- **Segundo melhor lance:** o de maior valor entre os demais, ignorando os podados. Quando ele só tem um upper bound, o valor verdadeiro dele é no máximo o guardado, então a margem é "pelo menos X".
+- **Eventos da PV:** capturas de cada lado (ou troca, quando os dois capturam), promoções, vitória ou derrota forçada.
+- `scripts/analyze.py --explicar` imprime a explicação. O README ganhou a seção "Como a explicação é gerada".
+- **Exemplo**, na posição da entrega (`W:Wg3,h4,g5,f6:Be3,e7,d8,f8`, profundidade 4): "Ganha material: ao fim da variante principal, fica com 2 ponto(s) de material a mais (pedra = 1, dama = 3) do que com g3-f4. Vale pelo menos 1.97 a mais que g3-f4. Na variante principal: há troca de peças (você captura 2, o adversário captura 1)."
+- **Testes (`tests/test_explain.py`):**
+  - os do plano: único lance legal, captura obrigatória, lei da maioria, lance que ganha uma peça fala de material (com as três funções), mesma entrada gera sempre a mesma explicação;
+  - tabela calculada nas folhas das PVs;
+  - "pelo menos" quando o segundo é bound, e margem exata com `exato_na_raiz`;
+  - vitória forçada;
+  - empate de valor;
+  - promoção na PV;
+  - posição sem lances;
+  - formato do texto;
+  - `analyze.py --explicar`.
+- **[Refeito]** O teste do "pelo menos" usava o alpha-beta direto, no qual o segundo lance é buscado antes do melhor e sai exato. Passou a usar o iterative deepening, no qual o melhor da iteração anterior vem primeiro e o segundo fica só com um bound.
+- **Total: 200 testes passando.** A suíte levou 3m20s porque o torneio rodava ao mesmo tempo.

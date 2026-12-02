@@ -89,3 +89,11 @@ def test_play_agente_joga_com_as_brancas_quando_humano_e_pretas():
 def test_play_rejeita_avaliacao_desconhecida():
     with pytest.raises(SystemExit):
         play.main(["--avaliacao", "inexistente"], entrada=lambda _: "", saida=lambda _: None)
+
+
+def test_analyze_com_explicacao():
+    linhas = []
+    analyze.main(["--posicao", "W:Wg3,h4,g5,f6:Be3,e7,d8,f8", "--profundidade", "4", "--explicar"],
+                 saida=linhas.append)
+    texto = "\n".join(linhas)
+    assert "Por que g5-h6: Ganha material" in texto
