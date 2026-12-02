@@ -571,3 +571,21 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
   - Na posição inicial, o desempenho não mudou (1 641 nós na profundidade 6 e 7 631 na 8, como antes).
 - As duas posições viraram testes de regressão (`test_tt_nao_traz_informacao_de_alem_da_profundidade`). **Total: 214 testes passando.**
 - **Consequência:** o torneio foi jogado com a versão antiga da tabela, e as posições da comparação vieram dele. Em casos raros de final com damas, os agentes podem ter decidido com informação além da profundidade nominal.
+- **[Decisão]** O torneio e a comparação foram refeitos com a tabela corrigida. Os resultados antigos foram descartados.
+
+### Nova execução, com a tabela corrigida
+- **Torneio:** 3 528 partidas em 73.4 minutos, sem repetição; o número de lances de cada partida confere com o `lances.csv`.
+  - **Resultados:** brancas 1 522, pretas 1 535, empates 471.
+  - **Motivos de fim:** sem peças 2 500, sem lances 557, 15 lances só de damas 417, tripla repetição 54.
+  - Comparadas com a execução antiga, **63 partidas mudaram** (número de lances ou resultado), e o vencedor mudou em 15. Todas têm pelo menos um agente de profundidade 6; nenhuma partida só entre profundidades 2 e 4 mudou.
+- **Comparação:** 13 500 medições em 13 minutos, nenhuma estourou o limite de tempo. Em **todas as 2 700** combinações de posição e profundidade, os cinco algoritmos deram o mesmo valor.
+- **Nós expandidos em média, profundidade 6:**
+
+| Fase | Minimax | Alpha-beta sem ordenação | Alpha-beta | ID sem tabela | ID com tabela |
+|---|---|---|---|---|---|
+| Abertura | 7 509 | 1 528 | 1 527 | 1 861 | 1 000 |
+| Meio-jogo | 3 756 | 834 | 822 | 999 | 598 |
+| Final com damas | 30 828 | 3 624 | 3 487 | 4 210 | 3 751 |
+
+- No final com damas, o iterative deepening com tabela gasta mais que o alpha-beta direto. A tabela só é usada depois de lances irreversíveis, e nos trechos só de damas ela quase não ajuda, enquanto as iterações rasas continuam custando.
+- Os dados ficam em `results/` também comprimidos (`partidas.csv.gz`, `lances.csv.gz`, `buscas.csv.gz`), que o pandas lê diretamente; o `lances.csv` cai de 37 MB para cerca de 8 MB.
