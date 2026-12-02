@@ -22,6 +22,12 @@ SEM_LANCES = "sem_lances"
 LANCES_SO_DE_DAMAS = "15_lances_so_de_damas"
 TRIPLA_REPETICAO = "tripla_repeticao"
 
+# Fases da partida (ver plano.md, Etapa 10).
+ABERTURA = "abertura"
+MEIO_JOGO = "meio-jogo"
+FINAL_COM_DAMAS = "final com damas"
+JOGADAS_DA_ABERTURA = 20
+
 # 15 lances de cada lado = 30 jogadas (meio-lances).
 JOGADAS_SO_DE_DAMAS_PARA_EMPATE = 30
 REPETICOES_PARA_EMPATE = 3
@@ -124,3 +130,13 @@ class Partida:
             self.vencedor, self.motivo = EMPATE, TRIPLA_REPETICAO
         elif self.jogadas_so_de_damas >= JOGADAS_SO_DE_DAMAS_PARA_EMPATE:
             self.vencedor, self.motivo = EMPATE, LANCES_SO_DE_DAMAS
+
+
+def fase(pos: Posicao, jogadas: int) -> str:
+    """Fase da partida: final com damas se há alguma dama no tabuleiro; abertura até a jogada 20
+    (10 lances de cada lado) sem damas; meio-jogo no resto. `jogadas` = meio-lances já feitos."""
+    if any(abs(peca) == 2 for peca in pos.casas):
+        return FINAL_COM_DAMAS
+    if jogadas <= JOGADAS_DA_ABERTURA:
+        return ABERTURA
+    return MEIO_JOGO

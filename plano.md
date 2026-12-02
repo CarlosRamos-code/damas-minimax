@@ -433,3 +433,35 @@ Os valores foram idênticos em todas as profundidades.
   - a retomada descarta lances de uma partida incompleta.
 - **Total: 178 testes passando, em cerca de 75 segundos.**
 - O torneio completo foi executado com `python scripts/tournament.py --semente 42`.
+
+### Dimensionamento da comparação entre algoritmos
+
+- **Medição prévia:** 3 posições por fase, tiradas das primeiras partidas do torneio, avaliação posicional. O torneio rodava ao mesmo tempo, então os tempos saíram um pouco inflados.
+
+**Profundidade 6:**
+
+| Fase | Minimax | Alpha-beta sem ordenação | Alpha-beta com ordenação | ID sem tabela | ID com tabela |
+|---|---|---|---|---|---|
+| Abertura | 2.23 s, 2 996 nós | 0.27 s, 669 | 0.27 s, 669 | 0.42 s, 949 | 0.16 s, 373 |
+| Meio-jogo | 2.32 s, 5 238 | 0.22 s, 1 088 | 0.30 s, 1 088 | 0.34 s, 1 362 | 0.15 s, 783 |
+| Final com damas | 9.05 s, 22 111 | 1.03 s, 4 604 | 1.20 s, 4 579 | 1.12 s, 5 788 | 0.94 s, 5 148 |
+
+- Somando todos os algoritmos e as profundidades 2, 4 e 6, uma posição custa cerca de 3.6 s na abertura, 3.5 s no meio-jogo e 14 s no final. Com 300 posições por fase, isso dá cerca de 1h45 num único processo ou cerca de 10 min em 12 processos.
+- **[Decisão]** **300 posições por fase** (900 no total), rodando em paralelo depois do fim do torneio. A amostra é grande o bastante para que poucas posições atípicas não distorçam as médias.
+- **Primeiros sinais** (ainda com 3 posições por fase):
+  - a ordenação de lances não muda o número de nós na abertura nem no meio-jogo, confirmando o achado da Etapa 7;
+  - no final com damas, a transposition table quase não ajuda, que é o custo esperado de usá-la só depois de lances irreversíveis.
+- `scripts/compare_search.py`:
+  - extrai as posições **distintas** das partidas do torneio, separa por fase e sorteia o mesmo número por fase (semente 42);
+  - roda os cinco algoritmos em cada posição e profundidade: minimax, alpha-beta sem e com ordenação, ID sem e com tabela;
+  - grava `results/buscas.csv`;
+  - cada busca tem um limite de 300 s; quando ele estoura, a linha fica marcada como `estourou`, em vez de travar a execução;
+  - é retomável.
+- `damas/game.py` ganhou `fase(pos, jogadas)`, com a definição das fases, para ser reaproveitada na Etapa 21.
+- **Testes (`tests/test_compare_search.py`):**
+  - definição das fases;
+  - posições distintas por fase;
+  - amostra reprodutível e erro quando faltam posições;
+  - todos os algoritmos dão o mesmo valor, e o alpha-beta nunca expande mais nós que o minimax;
+  - registro de estouro do limite de tempo;
+  - o CSV é gravado e a retomada não repete medições.
