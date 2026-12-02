@@ -14,19 +14,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-from damas.evaluation import FUNCOES, VITORIA  # noqa: E402
-from damas.search import LIMIAR_FIM  # noqa: E402
-
-
-def formatar_valor(valor: float | None) -> str:
-    """Valor do ponto de vista de quem joga: '+0.12', ou vitória/derrota em N jogadas."""
-    if valor is None:
-        return "não avaliado"
-    if valor > LIMIAR_FIM:
-        return f"vitória em {round(VITORIA - valor)} jogadas"
-    if valor < -LIMIAR_FIM:
-        return f"derrota em {round(VITORIA + valor)} jogadas"
-    return f"{valor:+.2f}"
+from damas.evaluation import FUNCOES  # noqa: E402
+from damas.search import formatar_valor  # noqa: E402,F401
 
 
 def adicionar_argumentos_busca(parser) -> None:

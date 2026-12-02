@@ -52,6 +52,38 @@ python scripts/analyze.py --posicao "W:Wa3,e3,b4,d4:Bg5,e7,g7" --profundidade 8 
 
 Imprime o melhor lance, o valor, a principal variation, os nodes expanded e o tempo. Com `--trace`, salva em JSON os eventos da busca. Com `--explicar`, imprime também a explicação do lance. A busca usa iterative deepening com transposition table, na profundidade pedida.
 
+### Visualizador
+
+Tabuleiro à esquerda, painel à direita. As setas mostram os lances candidatos:
+- o melhor em verde e mais grosso;
+- os demais em cinza;
+- os podados em cinza tracejado.
+
+Cada seta tem uma etiqueta com o valor (`+1.40`), o limite (`≤ +0.30`) ou `cut`. As peças que seriam capturadas aparecem destacadas em vermelho. O painel mostra o melhor lance, o valor, as métricas (depth, nodes expanded, % de cutoffs, tempo), o "Por que este lance", a tabela de componentes e a principal variation.
+
+```bash
+python -m viewer partida --profundidade 6 --avaliacao posicional
+python -m viewer analise --posicao "W:Wg3,h4,g5,f6:Be3,e7,d8,f8" --profundidade 8
+python -m viewer replay traces/exemplo.json
+python scripts/make_gif.py --frames docs/frames --saida docs/demo.gif
+```
+
+- **partida:** agente × agente ao vivo. A cada profundidade concluída, as setas e o painel são atualizados. Depois a peça anda, salto por salto nas capturas, e a explicação do lance fica no painel. Opções: `--semente`, `--max-lances`, `--posicao`.
+- **analise:** a tela parada numa posição, com o valor exato de todos os lances da raiz.
+- **replay:** reproduz um trace JSON salvo, sem rodar a busca. O `traces/exemplo.json` traz os 12 primeiros lances de uma partida (profundidade 4, avaliação posicional, semente 42).
+- Em qualquer modo, `--gravar arquivo.json` salva os eventos exibidos como trace.
+
+**Controles:**
+
+| Tecla | Ação |
+|---|---|
+| Espaço | pausar/continuar |
+| → / ← | avançar/voltar um evento |
+| + / − | velocidade |
+| P | principal variation em setas numeradas |
+| S | salvar o frame em `docs/frames/` |
+| Esc | sair |
+
 ## Como a explicação é gerada
 
 A explicação é montada por regras, sem LLM: é determinística e testável (`damas/explain.py`).

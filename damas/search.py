@@ -491,6 +491,17 @@ def buscar(
     return resultado
 
 
+def formatar_valor(valor: float | None) -> str:
+    """Valor do ponto de vista de quem joga: '+0.12', ou vitória/derrota em N jogadas."""
+    if valor is None:
+        return "não avaliado"
+    if valor > LIMIAR_FIM:
+        return f"vitória em {round(VITORIA - valor)} jogadas"
+    if valor < -LIMIAR_FIM:
+        return f"derrota em {round(VITORIA + valor)} jogadas"
+    return f"{valor:+.2f}"
+
+
 def melhores_lances(resultado: ResultadoBusca, tolerancia: float = TOLERANCIA) -> list[Lance]:
     """Lances da raiz com valor exato empatado com o melhor valor."""
     return [

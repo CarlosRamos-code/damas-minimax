@@ -503,3 +503,45 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
   - `analyze.py --explicar`.
 - **[Refeito]** O teste do "pelo menos" usava o alpha-beta direto, no qual o segundo lance é buscado antes do melhor e sai exato. Passou a usar o iterative deepening, no qual o melhor da iteração anterior vem primeiro e o segundo fica só com um bound.
 - **Total: 200 testes passando.** A suíte levou 3m20s porque o torneio rodava ao mesmo tempo.
+
+## Etapa 13: visualizador
+
+- **Estrutura** (`viewer/`): `__main__.py` (modos e laço principal), `render_board.py` (tabuleiro, peças e setas), `render_panel.py` (painel) e `controls.py` (teclado), como no plano.
+- **[Decisão]** Um arquivo a mais, `viewer/state.py`.
+  - Ele transforma a lista de eventos no estado da tela (posição, candidatos, melhor lance, métricas, explicação), sem usar pygame. Assim pode ser testado diretamente.
+  - A `LinhaDoTempo` guarda os eventos e o estado depois de cada um. Os três modos viram "uma lista de eventos sendo percorrida", e por isso ←/→ funcionam em todos.
+- **[Decisão]** Dois eventos próprios do visualizador, além dos cinco da busca: `lance_jogado` (a peça anda e a explicação fica congelada) e `fim_de_partida`. Os eventos da busca não mudaram.
+- **[Decisão]** No replay, a explicação é **recalculada a partir do próprio trace** (posição, lances da raiz, bounds e PVs), sem rodar a busca. Um teste garante que ela é idêntica à explicação gerada direto da busca.
+- **Modos:**
+  - **partida:** a busca roda numa thread e entrega os eventos por uma fila. A cada `depth_done`, as setas e o painel mudam. No `lance_jogado`, a peça anda salto por salto, e as peças capturadas só somem no fim do lance (golpe turco);
+  - **analise:** busca com `exato_na_raiz=True`, tela parada no fim;
+  - **replay:** carrega um trace JSON.
+  - `--gravar` salva os eventos exibidos como trace em qualquer modo.
+- **Setas:**
+  - o melhor lance em verde e mais grosso; os outros em cinza; os podados tracejados;
+  - etiqueta com o valor, `≤ valor` ou `cut`;
+  - as peças capturadas pelo melhor lance têm destaque em vermelho;
+  - a tecla P mostra a PV em setas numeradas;
+  - a cor azul fica reservada para um "lance externo" (Etapa 21).
+- **Painel:**
+  - melhor lance, lado a jogar e valor;
+  - métricas: depth, nodes expanded, % de cutoffs (cortes ÷ nós expandidos) e tempo;
+  - motivo de regra numa faixa em destaque;
+  - "Por que este lance", tabela de componentes e PV;
+  - linha de controles.
+- `formatar_valor` passou de `scripts/_comum.py` para `damas/search.py`, porque agora é usado pelos scripts e pelo visualizador.
+- `traces/exemplo.json` foi gerado pelo produtor do modo partida: 12 lances, profundidade 4, avaliação posicional, semente 42. São 308 eventos e 86 KB. Uma partida inteira daria alguns megabytes.
+- `scripts/make_gif.py` monta `docs/demo.gif` a partir dos frames salvos com a tecla S (Pillow).
+- **Verificação visual:** capturas de tela geradas sem janela (SDL dummy), no modo análise e num replay com captura e PV ligada. As cores das casas foram conferidas pixel a pixel: `a1` é escura e `h1` é clara, conforme FMJD 2.1.4.
+- **[Refeito]** Na primeira tela, a linha de ajuda do painel saía cortada à direita. Foi dividida em duas linhas.
+- **Testes (`tests/test_viewer.py`):**
+  - casa → pixel, sem abrir janela;
+  - interpolação do caminho e etiquetas;
+  - setas atualizadas a cada `depth_done`;
+  - explicação do trace igual à da busca;
+  - voltar um evento;
+  - trace de exemplo com 12 lances e explicações congeladas;
+  - o visualizador abre e fecha em modo replay com `SDL_VIDEODRIVER=dummy`;
+  - modo análise com valores exatos e trace gravado;
+  - modo partida ao vivo;
+  - `make_gif` com e sem frames.
