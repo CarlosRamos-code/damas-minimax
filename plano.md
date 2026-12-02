@@ -545,3 +545,29 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
   - modo análise com valores exatos e trace gravado;
   - modo partida ao vivo;
   - `make_gif` com e sem frames.
+
+## Etapa 11: análise exploratória (em andamento)
+
+### Execução do torneio
+- As 3 528 partidas terminaram em 77.7 minutos, com 12 processos.
+- **Integridade conferida:** as partidas batem exatamente com o plano, sem repetição, e o número de lances de cada partida confere com o `lances.csv`.
+- **Resultados:** brancas 1 522, pretas 1 536, empates 470.
+- **Motivos de fim:** sem peças 2 506, sem lances 552, 15 lances só de damas 417, tripla repetição 53.
+- O `results/lances.csv` ficou com 37 MB.
+
+### Comparação de buscas
+- 300 posições por fase, profundidades 2, 4 e 6, cinco algoritmos: 13 500 medições em 14 minutos, nenhuma estourou o limite de tempo.
+
+### Problema: a transposition table trazia informação de além do depth limit
+- A comparação mostrou que, em **2 das 2 700 medições** (posição × profundidade), todas no final com damas, o iterative deepening com tabela **não deu o mesmo valor** que o minimax:
+  - `W:WKe1:BKc1,Kd4,g5,Kf6,Ke7`, profundidade 6: −992 (uma derrota em 8 jogadas) com a tabela, contra −10.47 no minimax;
+  - `B:Wa3,c3,Kf6:BKa5,h6`, profundidade 6: −0.067 com a tabela, contra −0.083 no minimax.
+- **Causa:** a tabela aceitava uma entrada gravada com profundidade restante **maior ou igual** à necessária. Quando a mesma posição reaparecia mais fundo na árvore (transposição), a entrada trazia o resultado de uma busca mais profunda, que enxergava além do limite. É um efeito conhecido das tabelas de transposição. Ele quebra o princípio do projeto de que todos os algoritmos dão o mesmo valor na mesma profundidade.
+- **Por que os testes não pegaram:** as amostras dos testes não tinham transposições desse tipo. Elas são raras e aparecem em finais com damas, que têm muitos caminhos para a mesma posição.
+- **[Refeito]**
+  - a tabela só reaproveita valores de entradas com profundidade restante **exatamente igual**;
+  - a entrada mais recente sempre substitui a anterior;
+  - o melhor lance guardado continua servindo para ordenar os lances, em qualquer profundidade.
+  - Na posição inicial, o desempenho não mudou (1 641 nós na profundidade 6 e 7 631 na 8, como antes).
+- As duas posições viraram testes de regressão (`test_tt_nao_traz_informacao_de_alem_da_profundidade`). **Total: 214 testes passando.**
+- **Consequência:** o torneio foi jogado com a versão antiga da tabela, e as posições da comparação vieram dele. Em casos raros de final com damas, os agentes podem ter decidido com informação além da profundidade nominal.

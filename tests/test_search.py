@@ -523,3 +523,12 @@ def test_tt_nao_muda_o_resultado_com_repeticoes_no_historico():
         sem = buscar(partida, 4, usar_tt=False)
         _mesmo_resultado(com, sem)
         assert buscar(partida, 3, usar_tt=True).valor == pytest.approx(minimax(partida, 3).valor)
+
+
+@pytest.mark.parametrize("fen", ["B:Wa3,c3,Kf6:BKa5,h6", "W:WKe1:BKc1,Kd4,g5,Kf6,Ke7"])
+def test_tt_nao_traz_informacao_de_alem_da_profundidade(fen):
+    """Regressão: posições da comparação de buscas (Etapa 11) em que a tabela reaproveitava uma
+    entrada de busca mais profunda e devolvia um valor diferente do minimax na mesma profundidade
+    (na segunda, −992, uma derrota em 8 jogadas, contra −10.47 numa busca de profundidade 6)."""
+    pos = carregar(fen)
+    assert buscar(pos, 6, usar_tt=True).valor == pytest.approx(minimax(pos, 6).valor)

@@ -244,7 +244,10 @@ class _AlphaBeta:
             entrada = self.tt.get(estado.hash)
             if entrada is not None:
                 prof, valor, bound, lance_tt = entrada
-                if prof >= restante:
+                # Só reaproveita o valor de uma busca com exatamente a mesma profundidade restante.
+                # Aceitar profundidade maior traria informação de além do depth limit (o valor
+                # deixaria de ser o do minimax na profundidade pedida); ver plano.md, Etapa 11.
+                if prof == restante:
                     valor = _valor_da_tt(valor, ply)
                     if (
                         bound == EXATO
@@ -284,9 +287,7 @@ class _AlphaBeta:
                 bound = LIMITE_INFERIOR
             else:
                 bound = EXATO
-            antiga = self.tt.get(estado.hash)
-            if antiga is None or restante >= antiga[0]:  # substitui se a busca foi pelo menos tão profunda
-                self.tt[estado.hash] = (restante, _valor_para_tt(melhor, ply), bound, melhor_lance)
+            self.tt[estado.hash] = (restante, _valor_para_tt(melhor, ply), bound, melhor_lance)
         return melhor, melhor_pv
 
     def completar_pv(self, pv: tuple[Lance, ...], tamanho: int) -> tuple[Lance, ...]:
