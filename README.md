@@ -71,7 +71,7 @@ python -m viewer jogar --cor pretas --profundidade 4
 - **Para mover,** arraste a peça, ou clique nela e depois no destino. As casas possíveis ficam marcadas em verde.
 - **Captura obrigatória:** as peças que podem capturar ganham um contorno verde.
 - **Captura múltipla:** vá casa a casa ou direto à casa final. As peças já capturadas ficam marcadas em vermelho e saem no fim do lance.
-- **Agente pensando:** antes de cada lance, as setas mostram as opções que ele considera, uma profundidade por vez, e o painel traz as métricas, o motivo da escolha e a tabela de componentes. Os botões **Setas do agente** e **Análise do agente** desligam cada parte; com as duas desligadas, ele responde sem essas pausas.
+- **Agente pensando:** antes de cada lance, as setas mostram as opções que ele considera, uma profundidade por vez, e a seção "Ação do agente" do painel traz as métricas, o motivo da escolha e a tabela de componentes. Os botões **Setas do agente** e **Análise do agente** desligam cada parte; com as duas desligadas, ele responde sem essas pausas.
 - **Níveis:** Fácil, Médio, Difícil e Expert buscam 2, 4, 6 e 8 jogadas à frente, com até 5 segundos por lance. Passe o mouse sobre um nível para ver a diferença.
 - **Outra profundidade:** clique no campo ao lado de "Nível do agente", digite um número de 1 a 10 e tecle Enter.
 
@@ -212,7 +212,7 @@ Com `--trace`, o GIF é desenhado sem abrir janela. Com `--frames docs/frames`, 
 pytest
 ```
 
-São 305 testes, que levam cerca de 2 minutos e meio. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
+São 306 testes, que levam cerca de 2 minutos e meio. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
 
 ## Regras implementadas
 

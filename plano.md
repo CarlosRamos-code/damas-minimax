@@ -647,6 +647,7 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
 - **[Refeito]** Depois de jogar na primeira versão, o autor sentiu falta de duas coisas:
   - **saber o que muda entre os níveis:** passar o mouse sobre um nível mostra quantas jogadas ele enxerga e o resultado no torneio. O nível Expert (profundidade 8) não jogou o torneio, e a dica diz isso;
   - **ver o agente pensando:** as setas e o painel do replay passaram a aparecer também aqui, uma profundidade por vez, antes de a peça andar. Setas e análise podem ser desligadas em separado.
+- **[Refeito]** Todo o painel ficava sob o título "Sua vez", inclusive as métricas e a explicação do agente, e parecia que tudo era sobre o jogador. Foi dividido em duas seções: "Sua vez", com a orientação e a contagem de peças, e "Ação do agente", com o lance e a análise dele. Uma faixa verde marca de quem é a vez.
 - As explicações tratavam por "você" quem faz o lance. No modo jogar, quem lê é o adversário do agente, então o texto é ajustado: "o agente captura 1, você captura 2".
 - **Testes (`tests/test_jogar.py`):** 23, entre eles uma partida inteira jogada com eventos de mouse. **Total: 238 testes.**
 

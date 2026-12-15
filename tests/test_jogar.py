@@ -278,3 +278,26 @@ def test_todo_nivel_tem_dica_ao_passar_o_mouse(abrir):
 def test_a_analise_fala_com_o_jogador():
     texto = "há troca de peças (você captura 1, o adversário captura 2)"
     assert do_ponto_de_vista_do_jogador(texto) == "há troca de peças (o agente captura 1, você captura 2)"
+
+
+def test_painel_separa_a_vez_do_jogador_da_acao_do_agente(abrir, monkeypatch):
+    t, tela = abrir(profundidade=2, semente=1)
+    secoes = {}
+    monkeypatch.setattr(t, "_titulo_da_secao",
+                        lambda _tela, _y, titulo, situacao, ativo: secoes.update({titulo: (situacao, ativo)}))
+
+    t.desenhar(tela)
+    assert secoes == {"Sua vez": ("você joga com as brancas", True), "Ação do agente": ("", False)}
+
+    t._jogar(t.jogo.partida.legais[0], False)
+    t.desenhar(tela)
+    assert secoes["Sua vez"][1] is False
+    assert secoes["Ação do agente"] == ("pensando…", True)
+
+    limite = time.monotonic() + 20
+    while (not t.jogo.vez_do_humano or t.animacao) and time.monotonic() < limite:
+        t.atualizar()
+        time.sleep(0.01)
+    t.desenhar(tela)
+    assert secoes["Sua vez"][1] is True
+    assert secoes["Ação do agente"] == (f"jogou {t.jogo.lance_do_agente.notacao()}", False)
