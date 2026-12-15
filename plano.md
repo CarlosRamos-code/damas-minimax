@@ -617,7 +617,7 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
   - **[Decisão]** Os resultados vêm logo depois da descrição, antes da instalação, para que quem abre o projeto veja primeiro o que ele mostra.
   - O link de um vídeo de demonstração ficou de fora: o plano só o pede se houver exigência de um curso.
 - **[Refeito]** O `docs/demo.gif` foi encurtado dos 12 lances do trace para os 6 primeiros: de 58 para 29 segundos, e de 0.7 para 0.4 MB. Um minuto era longo demais para o topo de um README, e os 6 lances já mostram capturas e explicações.
-- **CI (`.github/workflows/tests.yml`):** a cada push, instala o `requirements.txt` no Python 3.12 e roda o `pytest` com `SDL_VIDEODRIVER=dummy`. O selo de status entra no README depois da primeira execução.
+- **CI (`.github/workflows/tests.yml`):** a cada push, instala o `requirements.txt` no Python 3.12 e roda o `pytest` com `SDL_VIDEODRIVER=dummy`. A primeira execução passou, em 2 minutos e meio, e o selo de status entrou no topo do README.
 - **Problema: num projeto recém-baixado, o `compare_search.py` não achava os dados.** Ele lê os CSVs sem compressão, e só os comprimidos acompanham o projeto. O README passou a explicar como descomprimir, com `python -m gzip`, que funciona em qualquer sistema.
 - O README traz também uma versão curta do torneio, que termina em segundos, para testar o comando sem esperar mais de uma hora.
 - **Verificação:** os arquivos do projeto foram copiados para uma pasta limpa, com um ambiente virtual novo.

@@ -1,5 +1,7 @@
 # Motor e Analisador de Damas Brasileiras
 
+[![tests](https://github.com/CarlosRamos-code/damas-minimax/actions/workflows/tests.yml/badge.svg)](https://github.com/CarlosRamos-code/damas-minimax/actions/workflows/tests.yml)
+
 ![O visualizador durante uma partida: setas com o valor de cada lance e a explicação do lance escolhido](docs/demo.gif)
 
 Um agente que joga damas brasileiras com **busca adversarial** e explica por que escolheu cada lance. O projeto tem três partes:
