@@ -651,3 +651,28 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
 - **Testes (`tests/test_jogar.py`):** 23, entre eles uma partida inteira jogada com eventos de mouse. **Total: 238 testes.**
 
 **Marco 7 (Etapas 14 e 15) concluído: Fase 1 completa.**
+
+# Fase 2
+
+## Limite de profundidade para quem joga
+
+- **Problema:** os comandos aceitavam qualquer profundidade. Um valor alto deixava o agente pensando por minutos, e um texto no lugar do número gerava um erro em inglês.
+- **[Decisão]** A profundidade vai de 1 a 10 na tela do jogo, no `play.py`, no `analyze.py` e no visualizador. A regra fica num só lugar (`damas/limites.py`) e vale também para a API.
+- **Na tela do jogo,** um campo ao lado dos níveis aceita o número digitado. Um valor inválido mostra o motivo, e o campo volta vazio para tentar de novo. Enquanto ele está aberto, as teclas de atalho não agem.
+- **Nos comandos,** o programa mostra o erro e pergunta de novo. Sem um terminal para perguntar (um script ou o CI), ele termina com o erro, em vez de ficar esperando para sempre.
+- O torneio e a comparação de buscas ficaram fora do limite: lá a profundidade é parte do experimento.
+
+## Etapa 16: motor como serviço
+
+- `api/main.py` tem os endpoints `/legal-moves`, `/analyze`, `/explain` e `/health`; `api/schemas.py`, os formatos de entrada e saída. A documentação em `/docs` é gerada a partir deles.
+- **[Decisão] Limites: profundidade 10 e 10 segundos por requisição.** O plano pedia os limites sem dizer os valores. A medição prévia, com 60 posições e 8 buscas ao mesmo tempo, mostrou que na profundidade 8 a mediana fica abaixo de 1 segundo em todas as fases. Na 10, metade dos finais com damas não termina em 10 segundos. Os dois valores mudam por variável de ambiente.
+- **[Decisão] O que acontece no limite:**
+  - profundidade acima do máximo é recusada com o erro 422. Reduzir em silêncio faria quem chama pensar que recebeu uma análise mais profunda;
+  - se o tempo acaba, a resposta traz a última profundidade concluída e avisa com `tempo_esgotado`.
+- **[Decisão]** As mensagens de erro foram traduzidas e simplificadas: cada uma traz só o campo e o motivo.
+- **[Decisão]** `requirements-api.txt` separado, incluído pelo `requirements.txt`. A imagem do Docker leva só o que a API usa, sem Jupyter nem pygame, e fica com 202 MB, dos quais a maior parte é o próprio Python.
+- **[Decisão]** A API não tem autenticação, então o `docker-compose.yml` a abre só para o próprio computador. O processo roda com um usuário sem privilégios, e o `.env` não entra na imagem.
+- As buscas rodam em threads: o `/health` respondeu em 0.1 segundo durante uma busca de 10 segundos.
+- **[Refeito]** O primeiro teste da lei da maioria falhou porque a posição escolhida tinha duas capturas de duas peças. O motor estava certo; a posição do teste foi trocada.
+- **Testes (`tests/test_api.py`):** cada endpoint com posições conhecidas, igualdade com o motor chamado direto, posições e profundidades inválidas, tempo esgotado e limites pelo ambiente.
+- O CI ganhou um segundo trabalho, que constrói a imagem, sobe a API e confere uma análise.

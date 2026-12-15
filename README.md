@@ -4,10 +4,11 @@
 
 ![O visualizador durante uma partida: setas com o valor de cada lance e a explicação do lance escolhido](docs/demo.gif)
 
-Um agente que joga damas brasileiras com **busca adversarial** e explica por que escolheu cada lance. O projeto tem três partes:
+Um agente que joga damas brasileiras com **busca adversarial** e explica por que escolheu cada lance. O projeto tem quatro partes:
 
 - **Motor:** regras completas, minimax, alpha-beta e iterative deepening, só com a biblioteca padrão do Python.
 - **Visualizador:** permite jogar contra o agente com o mouse e mostra os lances que o agente considera, o valor de cada um e a explicação da escolha.
+- **API:** o motor como serviço HTTP, com FastAPI e Docker.
 - **Experimentos:** um torneio de 3 528 partidas entre 9 configurações do agente e uma comparação de 5 algoritmos de busca em 900 posições.
 
 ## Resultados
@@ -127,6 +128,39 @@ python -m viewer replay traces/exemplo.json
 | S | salvar o frame em `docs/frames/` |
 | Esc | sair |
 
+### Usar o motor como API
+
+Com o [Docker](https://docs.docker.com/get-docker/):
+
+```bash
+docker compose up
+```
+
+Sem o Docker, com o ambiente virtual ativado:
+
+```bash
+uvicorn api.main:app
+```
+
+A documentação interativa fica em <http://localhost:8000/docs>, onde dá para testar cada endpoint pelo navegador.
+
+| Endpoint | Recebe | Devolve |
+|---|---|---|
+| `POST /legal-moves` | posição | lances legais e as regras que os restringem |
+| `POST /analyze` | posição, profundidade, avaliação | melhor lance, valor, principal variation, valores da raiz e métricas |
+| `POST /explain` | posição, profundidade, avaliação | por que o melhor lance é o melhor, com a tabela de componentes |
+| `GET /health` | nada | se o serviço está no ar e os limites em vigor |
+
+```bash
+curl -X POST localhost:8000/analyze -H "Content-Type: application/json" \
+  -d '{"posicao": "W:Wa3,e3,b4,d4:Bg5,e7,g7", "profundidade": 6}'
+```
+
+- **Limites por requisição:** profundidade 10 e 10 segundos de busca. Para mudá-los, copie `.env.example` para `.env` e ajuste.
+- **Pedido inválido:** devolve o erro 422, com o campo e o motivo.
+- **Tempo esgotado:** a resposta traz a última profundidade concluída e `"tempo_esgotado": true`.
+- **Acesso:** a API não tem autenticação, e o `docker compose` a abre só para o próprio computador.
+
 ### Rodar o torneio
 
 Uma versão curta, que termina em menos de um minuto e grava numa pasta separada:
@@ -178,7 +212,7 @@ Com `--trace`, o GIF é desenhado sem abrir janela. Com `--frames docs/frames`, 
 pytest
 ```
 
-São 238 testes, que levam cerca de 2 minutos e meio. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
+São 305 testes, que levam cerca de 2 minutos e meio. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
 
 ## Regras implementadas
 
@@ -229,4 +263,4 @@ A explicação é montada por regras, sem LLM: é determinística e testável (`
 - **A força do agente é relativa.** O torneio compara só as 9 configurações entre si, sem adversário externo.
 - **Nem todas as regras de empate da FMJD estão implementadas** (ver "Fim de jogo e empate").
 - **Quiescence search (considerada, mas não aplicada a princípio).** A busca para no depth limit mesmo quando há uma captura obrigatória pendente. Assim, uma folha pode ser avaliada no meio de uma troca, antes de a peça ser recapturada (efeito de horizonte). A quiescence search prolongaria a busca enquanto houver captura obrigatória. Ela ficou de fora para manter o escopo do plano e para que a comparação entre minimax e alpha-beta não se misture com outra mudança na busca.
-- **Próxima fase:** expor o motor como serviço e usá-lo como base de um agente treinador, que responde perguntas em linguagem natural com os lances validados pelo motor.
+- **Em andamento (fase 2):** um agente treinador que responde perguntas em linguagem natural, com os lances validados pelo motor. A API é a primeira parte.
