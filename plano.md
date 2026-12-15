@@ -610,3 +610,17 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
 - **[Refeito]** Na primeira versão, o verde da seta do melhor lance e o vermelho das peças capturadas viraram cinza e marrom: ocupam poucos pixels e sumiram na redução de cores do formato GIF. As cores do visualizador passaram a entrar sempre na paleta, e um teste confere o verde.
 - O GIF tem 108 quadros, 58 segundos e 0.7 MB.
 - **Total: 215 testes passando. Marco 5 (Etapas 10 e 11) concluído.**
+
+## Etapa 14: README e CI
+
+- **README reescrito** na ordem do plano: GIF no topo, descrição, resultados com os três gráficos principais, instalação, comandos de uso, regras, algoritmos, explicação e limitações.
+  - **[Decisão]** Os resultados vêm logo depois da descrição, antes da instalação, para que quem abre o projeto veja primeiro o que ele mostra.
+  - O link de um vídeo de demonstração ficou de fora: o plano só o pede se houver exigência de um curso.
+- **[Refeito]** O `docs/demo.gif` foi encurtado dos 12 lances do trace para os 6 primeiros: de 58 para 29 segundos, e de 0.7 para 0.4 MB. Um minuto era longo demais para o topo de um README, e os 6 lances já mostram capturas e explicações.
+- **CI (`.github/workflows/tests.yml`):** a cada push, instala o `requirements.txt` no Python 3.12 e roda o `pytest` com `SDL_VIDEODRIVER=dummy`. O selo de status entra no README depois da primeira execução.
+- **Problema: num projeto recém-baixado, o `compare_search.py` não achava os dados.** Ele lê os CSVs sem compressão, e só os comprimidos acompanham o projeto. O README passou a explicar como descomprimir, com `python -m gzip`, que funciona em qualquer sistema.
+- O README traz também uma versão curta do torneio, que termina em segundos, para testar o comando sem esperar mais de uma hora.
+- **Verificação:** os arquivos do projeto foram copiados para uma pasta limpa, com um ambiente virtual novo.
+  - Os 215 testes passaram.
+  - Rodaram sem erro: `analyze.py`, o visualizador (replay e análise, sem tela), o torneio curto, o notebook, o GIF e a comparação, esta com uma amostra pequena.
+  - O GIF e os cinco gráficos saíram idênticos, byte a byte, aos do projeto.

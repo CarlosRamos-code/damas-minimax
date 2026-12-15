@@ -1,34 +1,52 @@
 # Motor e Analisador de Damas Brasileiras
 
-> Projeto em construção.
+![O visualizador durante uma partida: setas com o valor de cada lance e a explicação do lance escolhido](docs/demo.gif)
 
-## Requisitos
+Um agente que joga damas brasileiras com **busca adversarial** e explica por que escolheu cada lance. O projeto tem três partes:
 
-- Python 3.12+
+- **Motor:** regras completas, minimax, alpha-beta e iterative deepening, só com a biblioteca padrão do Python.
+- **Visualizador:** mostra os lances que o agente considera, o valor de cada um e a explicação da escolha.
+- **Experimentos:** um torneio de 3 528 partidas entre 9 configurações do agente e uma comparação de 5 algoritmos de busca em 900 posições.
 
-## Regras implementadas
+## Resultados
 
-Damas brasileiras (tabuleiro de 64 casas), segundo as **regras oficiais da FMJD/IDF de damas-64**, incluindo a seção 4.16 (diferenças da versão brasileira): https://fmjd64.org/rules-of-the-game/
+**Buscar mais fundo pesa mais que avaliar melhor.** Quem busca 2 níveis a mais vence 87% das partidas (profundidade 4 contra 2) e 72% (6 contra 4). Na profundidade 6, as avaliações que olham além do material fazem cerca de 70% dos pontos contra a que só conta peças.
 
-O regulamento de competição usado no Brasil (CODEX, Art. 89) remete as regras do jogo à FMJD. O texto do CODEX está em https://damasciencias.com.br/codex/.
+![Matriz de confronto: porcentagem de vitórias de cada configuração contra as outras](docs/img/matriz_confronto.png)
 
-- As brancas jogam primeiro.
-- A pedra anda uma casa para a frente e captura para a frente e para trás.
-- A dama é voadora: anda e captura à distância.
-- A captura é obrigatória.
-- **Lei da maioria:** é obrigatório capturar o maior número de peças, e dama conta igual a pedra (FMJD 4.16.1).
-- **Golpe turco:** as peças capturadas só saem do tabuleiro no fim da sequência, e uma mesma peça não pode ser saltada duas vezes (FMJD 4.8 e 4.11).
-- A pedra que passa pela última linha no meio de uma captura e continua capturando segue como pedra (FMJD 4.16.2).
-- Notação algébrica (FMJD 8.5): `c3-d4` para o lance simples e `c3:e5:c7` para a captura, sempre com o caminho completo.
+*Cada configuração é uma profundidade (d2, d4, d6) com uma avaliação. A avaliação `material` só conta peças; `posicional` soma avanço, centro e última linha; `mobilidade` soma também o número de lances disponíveis.*
 
-### Fim de jogo e empate
+**O alpha-beta chega ao mesmo valor do minimax com muito menos trabalho.** Na profundidade 6, o minimax expande de 4,6 a 8,8 vezes mais nós, dependendo da fase da partida.
 
-- **Derrota:** perde o lado que, na sua vez, não tem peças ou não tem lances legais (FMJD 6.1).
-- **Empate por lances só de damas:** 15 lances seguidos de cada lado (30 jogadas) só com damas, sem mover pedras e sem captura (FMJD 7.2.5).
-- **Empate por tripla repetição:** a mesma posição, com o mesmo lado a jogar, aparece pela terceira vez (FMJD 7.2.3).
-- As outras regras de empate da FMJD para finais específicos (7.2.4 e 7.2.6 a 7.2.8) não estão implementadas.
+![Nós expandidos por profundidade, minimax e alpha-beta, em escala logarítmica](docs/img/nos_por_profundidade.png)
 
-## Uso
+**Nem toda otimização clássica compensa nas damas brasileiras.** Ordenar os lances por tipo quase não ajuda (de 0% a 4%), porque a captura obrigatória já separa capturas de lances simples. A transposition table ajuda na abertura e no meio-jogo, mas pouco no final com damas.
+
+![Redução de nós com move ordering, transposition table e iterative deepening](docs/img/ganho_ordenacao_tabela.png)
+
+A análise completa, com a margem de erro das comparações e os limites do estudo, está em [analysis/analise_resultados.ipynb](analysis/analise_resultados.ipynb). O diário do projeto, com as decisões e o que precisou ser refeito, está em [plano.md](plano.md).
+
+## Instalação
+
+Requer **Python 3.12 ou mais novo**.
+
+```bash
+git clone <url-do-repositorio>
+cd damas-minimax
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Para conferir se está tudo certo, abra o replay de exemplo:
+
+```bash
+python -m viewer replay traces/exemplo.json
+```
+
+## Como usar
+
+Todos os comandos rodam na pasta do projeto, com o ambiente virtual ativado.
 
 As posições são escritas no formato FEN do PDN, com as casas em notação algébrica: o lado a jogar (`W` ou `B`), as casas das brancas e as casas das pretas, com `K` antes das damas. A posição inicial, por exemplo, é `W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8`.
 
@@ -65,18 +83,14 @@ Cada seta tem uma etiqueta com o valor (`+1.40`), o limite (`≤ +0.30`) ou `cut
 python -m viewer partida --profundidade 6 --avaliacao posicional
 python -m viewer analise --posicao "W:Wg3,h4,g5,f6:Be3,e7,d8,f8" --profundidade 8
 python -m viewer replay traces/exemplo.json
-python scripts/make_gif.py --trace traces/exemplo.json --saida docs/demo.gif
-python scripts/make_gif.py --frames docs/frames --saida docs/demo.gif
 ```
-
-O `make_gif.py` monta um GIF de duas formas: com `--trace`, desenha o replay de um trace sem abrir janela (é assim que o `docs/demo.gif` é gerado); com `--frames`, usa os quadros salvos com a tecla S.
 
 - **partida:** agente × agente ao vivo. A cada profundidade concluída, as setas e o painel são atualizados. Depois a peça anda, salto por salto nas capturas, e a explicação do lance fica no painel. Opções: `--semente`, `--max-lances`, `--posicao`.
 - **analise:** a tela parada numa posição, com o valor exato de todos os lances da raiz.
 - **replay:** reproduz um trace JSON salvo, sem rodar a busca. O `traces/exemplo.json` traz os 12 primeiros lances de uma partida (profundidade 4, avaliação posicional, semente 42).
 - Em qualquer modo, `--gravar arquivo.json` salva os eventos exibidos como trace.
 
-**Controles:**
+#### Controles
 
 | Tecla | Ação |
 |---|---|
@@ -87,13 +101,92 @@ O `make_gif.py` monta um GIF de duas formas: com `--trace`, desenha o replay de 
 | S | salvar o frame em `docs/frames/` |
 | Esc | sair |
 
-## Análise dos resultados
+### Rodar o torneio
 
-O notebook `analysis/analise_resultados.ipynb` traz a matriz de confronto, o custo dos algoritmos, o branching factor e as conclusões. Ele lê os dados já prontos de `results/*.csv.gz`, então não é preciso rodar o torneio antes. Para executá-lo de novo e refazer os gráficos de `docs/img/`:
+Uma versão curta, que termina em menos de um minuto e grava numa pasta separada:
+
+```bash
+python scripts/tournament.py --profundidades 2 4 --partidas 2 --saida results/teste
+```
+
+O torneio completo, com os mesmos resultados deste repositório:
+
+```bash
+python scripts/tournament.py --semente 42
+```
+
+São 3 528 partidas, que levaram 73 minutos com 12 processos em paralelo. O número de processos é ajustado com `--processos`. Se for interrompido, o torneio continua de onde parou ao rodar o mesmo comando.
+
+### Refazer a comparação de algoritmos e a análise
+
+Os dados prontos estão comprimidos em `results/*.csv.gz`, e o notebook os lê direto. Para refazer só os gráficos e as tabelas:
 
 ```bash
 jupyter nbconvert --to notebook --execute --inplace analysis/analise_resultados.ipynb
 ```
+
+O `compare_search.py` usa as partidas do torneio em CSV sem compressão. Se você não rodou o torneio completo, descomprima as que vêm no repositório:
+
+```bash
+python -m gzip -d results/partidas.csv.gz results/lances.csv.gz
+python scripts/compare_search.py
+```
+
+Para o notebook usar dados novos, comprima os CSVs antes de executá-lo:
+
+```bash
+python -m gzip results/partidas.csv results/lances.csv results/buscas.csv
+```
+
+### Refazer o GIF
+
+```bash
+python scripts/make_gif.py --trace traces/exemplo.json --max-lances 6 --saida docs/demo.gif
+```
+
+Com `--trace`, o GIF é desenhado sem abrir janela. Com `--frames docs/frames`, ele é montado a partir dos quadros salvos no visualizador com a tecla S.
+
+### Rodar os testes
+
+```bash
+pytest
+```
+
+São 215 testes, que levam cerca de 2 minutos. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
+
+## Regras implementadas
+
+Damas brasileiras (tabuleiro de 64 casas), segundo as **regras oficiais da FMJD/IDF de damas-64**, incluindo a seção 4.16 (diferenças da versão brasileira): https://fmjd64.org/rules-of-the-game/
+
+O regulamento de competição usado no Brasil (CODEX, Art. 89) remete as regras do jogo à FMJD. O texto do CODEX está em https://damasciencias.com.br/codex/.
+
+- As brancas jogam primeiro.
+- A pedra anda uma casa para a frente e captura para a frente e para trás.
+- A dama é voadora: anda e captura à distância.
+- A captura é obrigatória.
+- **Lei da maioria:** é obrigatório capturar o maior número de peças, e dama conta igual a pedra (FMJD 4.16.1).
+- **Golpe turco:** as peças capturadas só saem do tabuleiro no fim da sequência, e uma mesma peça não pode ser saltada duas vezes (FMJD 4.8 e 4.11).
+- A pedra que passa pela última linha no meio de uma captura e continua capturando segue como pedra (FMJD 4.16.2).
+- Notação algébrica (FMJD 8.5): `c3-d4` para o lance simples e `c3:e5:c7` para a captura, sempre com o caminho completo.
+
+### Fim de jogo e empate
+
+- **Derrota:** perde o lado que, na sua vez, não tem peças ou não tem lances legais (FMJD 6.1).
+- **Empate por lances só de damas:** 15 lances seguidos de cada lado (30 jogadas) só com damas, sem mover pedras e sem captura (FMJD 7.2.5).
+- **Empate por tripla repetição:** a mesma posição, com o mesmo lado a jogar, aparece pela terceira vez (FMJD 7.2.3).
+- As outras regras de empate da FMJD para finais específicos (7.2.4 e 7.2.6 a 7.2.8) não estão implementadas.
+
+## Algoritmos
+
+| Algoritmo | Papel no projeto | Código |
+|---|---|---|
+| DFS (depth-first search) | encontra todas as sequências de captura, para aplicar a lei da maioria | `damas/rules.py` |
+| Depth-limited minimax | busca de referência, sem poda | `damas/search.py` |
+| Alpha-beta pruning | chega ao mesmo valor do minimax e ignora ramos que não mudam a decisão | `damas/search.py` |
+| Iterative deepening | busca nas profundidades 1, 2, 3… e começa cada uma pelo melhor lance da anterior | `damas/search.py` |
+| Transposition table com Zobrist hashing | reconhece posições já avaliadas, alcançadas por outra ordem de lances | `damas/zobrist.py` e `damas/search.py` |
+
+Os testes garantem que todas as variantes chegam ao mesmo valor do minimax na mesma profundidade.
 
 ## Como a explicação é gerada
 
@@ -106,4 +199,8 @@ A explicação é montada por regras, sem LLM: é determinística e testável (`
 
 ## Limitações e próximos passos
 
+- **Os pesos das avaliações foram escolhidos à mão** e não foram otimizados.
+- **A força do agente é relativa.** O torneio compara só as 9 configurações entre si, sem adversário externo.
+- **Nem todas as regras de empate da FMJD estão implementadas** (ver "Fim de jogo e empate").
 - **Quiescence search (considerada, mas não aplicada a princípio).** A busca para no depth limit mesmo quando há uma captura obrigatória pendente. Assim, uma folha pode ser avaliada no meio de uma troca, antes de a peça ser recapturada (efeito de horizonte). A quiescence search prolongaria a busca enquanto houver captura obrigatória. Ela ficou de fora para manter o escopo do plano e para que a comparação entre minimax e alpha-beta não se misture com outra mudança na busca.
+- **Próxima fase:** expor o motor como serviço e usá-lo como base de um agente treinador, que responde perguntas em linguagem natural com os lances validados pelo motor.
