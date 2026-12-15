@@ -334,32 +334,21 @@ class TelaDeJogo:
             faixa.blit(img, img.get_rect(center=(LADO_TABULEIRO // 2, y)))
         tela.blit(faixa, (MARGEM, MARGEM + LADO_TABULEIRO // 2 - 48))
 
-    def _painel(self, tela) -> None:
+    def _secao_do_jogador(self, tela, topo) -> int:
+        """Seção "Sua vez": o que o jogador pode fazer e quantas peças restam. Devolve onde ela termina."""
         jogo, partida = self.jogo, self.jogo.partida
-        pygame.draw.rect(tela, COR_FUNDO, (self.x, 0, LARGURA_PAINEL, self.altura))
-        y = 14
-
-        def escrever(texto, fonte="normal", cor=COR_TEXTO):
-            nonlocal y
-            for linha in quebrar_linhas(self.f[fonte], texto, LARGURA_PAINEL - 32):
-                img = self.f[fonte].render(linha, True, cor)
-                tela.blit(img, (self.x + 16, y))
-                y += img.get_height() + 3
-
-        escrever(f"Você joga com as {NOMES_COR[jogo.cor]}", "pequena", COR_SUAVE)
+        ativo = jogo.vez_do_humano
         if partida.terminada:
-            escrever(self._texto_do_fim()[0], "grande", COR_FIM)
-        elif jogo.vez_do_humano:
-            escrever("Sua vez", "grande")
-            if jogo.mensagem:
-                # No meio de uma captura a mensagem orienta; fora dela, avisa de um lance recusado.
-                escrever(jogo.mensagem, "normal", COR_REGRA if len(jogo.trajeto) > 1 else COR_CAPTURADA)
-            elif partida.legais[0].capturadas:
-                escrever("Captura obrigatória", "negrito", COR_REGRA)
-            else:
-                escrever("Arraste uma peça, ou clique nela e depois no destino.", "pequena", COR_SUAVE)
+            aviso, cor = NOMES_MOTIVO.get(partida.motivo, partida.motivo).capitalize() + ".", COR_FIM
+        elif not ativo:
+            aviso, cor = "Espere o agente jogar.", COR_SUAVE
+        elif jogo.mensagem:
+            # No meio de uma captura a mensagem orienta; fora dela, avisa de um lance recusado.
+            aviso, cor = jogo.mensagem, COR_REGRA if len(jogo.trajeto) > 1 else COR_CAPTURADA
+        elif partida.legais[0].capturadas:
+            aviso, cor = "Captura obrigatória: use uma das peças marcadas.", COR_REGRA
         else:
-            escrever("O agente está pensando…", "grande", COR_SUAVE)
+            aviso, cor = "Arraste uma peça, ou clique nela e depois no destino.", COR_SUAVE
 
         contagem = []
         for lado in (jogo.cor, -jogo.cor):
@@ -367,13 +356,61 @@ class TelaDeJogo:
             damas = sum(abs(p) == 2 for p in pecas)
             extra = f" ({damas} dama{'s' if damas > 1 else ''})" if damas else ""
             contagem.append(f"{'você' if lado == jogo.cor else 'agente'} {len(pecas)}{extra}")
-        escrever("Peças: " + " · ".join(contagem), "pequena")
+        linhas = [(l, cor) for l in quebrar_linhas(self.f["pequena"], aviso, LARGURA_PAINEL - 32)]
+        linhas.append(("Peças: " + " · ".join(contagem), COR_TEXTO))
+
+        passo = self.f["pequena"].get_height() + 3
+        fim = topo + 36 + passo * len(linhas) + 5
+        self._bloco(tela, topo, fim, ativo)
+        titulo = self._texto_do_fim()[0] if partida.terminada else "Sua vez"
+        self._titulo_da_secao(tela, topo + 5, titulo, f"você joga com as {NOMES_COR[jogo.cor]}",
+                              ativo or partida.terminada)
+        for n, (linha, cor_linha) in enumerate(linhas):
+            tela.blit(self.f["pequena"].render(linha, True, cor_linha), (self.x + 16, topo + 36 + n * passo))
+        return fim
+
+    def _secao_do_agente(self, tela, topo, fim) -> None:
+        """Seção "Ação do agente": o que ele está pensando ou por que fez o último lance."""
+        jogo = self.jogo
+        pensando = not jogo.partida.terminada and not jogo.vez_do_humano
+        # Enquanto a peça do jogador ainda anda, o pensamento guardado é o do lance anterior.
+        estado = None if pensando and self.vez_do_agente_desde is None else self.pensamento_na_tela
+        if pensando:
+            situacao = "pensando…"
+        elif jogo.lance_do_agente is not None:
+            situacao = f"jogou {jogo.lance_do_agente.notacao()}"
+        else:
+            situacao = ""
+        self._bloco(tela, topo, fim, pensando)
+        self._titulo_da_secao(tela, topo + 5, "Ação do agente", situacao, pensando)
+        if not situacao:
+            vazio = "O agente ainda não jogou. A análise dele aparece aqui."
+            tela.blit(self.f["pequena"].render(vazio, True, COR_SUAVE), (self.x + 16, topo + 36))
+        elif self.mostrar_analise and estado is not None:
+            self._analise(tela, estado, topo + 34, fim - 4)
+
+    def _bloco(self, tela, y0, y1, ativo: bool) -> None:
+        """Fundo de uma seção do painel, com uma faixa verde quando é a vez dela."""
+        ret = pygame.Rect(self.x + 6, y0, LARGURA_PAINEL - 12, y1 - y0)
+        pygame.draw.rect(tela, (255, 255, 255), ret, border_radius=8)
+        pygame.draw.rect(tela, COR_BOTAO_SOBRE, ret, 1, border_radius=8)
+        pygame.draw.rect(tela, COR_MELHOR if ativo else COR_BOTAO_SOBRE, (ret.x, ret.y, 4, ret.height),
+                         border_top_left_radius=8, border_bottom_left_radius=8)
+
+    def _titulo_da_secao(self, tela, y, titulo, situacao, ativo: bool) -> None:
+        """Título à esquerda e, à direita, o que está acontecendo na seção."""
+        img = self.f["grande"].render(titulo, True, COR_TEXTO if ativo else COR_SUAVE)
+        tela.blit(img, (self.x + 16, y))
+        info = self.f["normal"].render(situacao, True, COR_SUAVE)
+        tela.blit(info, info.get_rect(midright=(self.x + LARGURA_PAINEL - 18, y + img.get_height() // 2 + 1)))
+
+    def _painel(self, tela) -> None:
+        jogo = self.jogo
+        pygame.draw.rect(tela, COR_FUNDO, (self.x, 0, LARGURA_PAINEL, self.altura))
+        fim_da_vez = self._secao_do_jogador(tela, 6)
+        self._secao_do_agente(tela, fim_da_vez + 8, self.campo.y - 8)
 
         nivel_y = self.botoes[0][0].y
-        estado = self.pensamento_na_tela
-        if self.mostrar_analise and estado is not None:
-            self._analise(tela, estado, y, self.campo.y - 4)
-
         tela.blit(self.f["negrito"].render("Nível do agente", True, COR_TITULO), (self.x + 16, nivel_y - 26))
         dica = None
         self._campo_de_profundidade(tela)
@@ -416,7 +453,7 @@ class TelaDeJogo:
         """Como o agente está pensando (ou pensou): o mesmo conteúdo do painel do replay."""
         painel, e = self.painel, estado.explicacao
         painel.tela, painel.y = tela, y
-        painel.metricas(estado.metricas)
+        painel.metricas(estado.metricas, titulo=False)  # o título da seção já basta
         if e is None or not e.lance:
             if estado.melhor is not None:
                 painel._titulo(f"Melhor até agora: {estado.melhor.notacao()}")

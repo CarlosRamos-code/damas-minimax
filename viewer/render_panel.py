@@ -59,12 +59,13 @@ class Painel:
         self.y += 8
         self._texto(texto, "negrito", COR_TITULO)
 
-    def metricas(self, m: dict) -> None:
+    def metricas(self, m: dict, titulo: bool = True) -> None:
         if m:
             expandidos = m.get("nos_expandidos", 0)
             cortes = m.get("cortes", 0)
             pct = 100 * cortes / expandidos if expandidos else 0
-            self._titulo("Métricas")
+            if titulo:
+                self._titulo("Métricas")
             self._texto(f"depth {m.get('profundidade', '')} · nodes expanded {expandidos}", "pequena")
             self._texto(f"cutoffs {cortes} ({pct:.0f}% dos nós expandidos) · tempo {m.get('tempo', 0):.2f} s", "pequena")
 
