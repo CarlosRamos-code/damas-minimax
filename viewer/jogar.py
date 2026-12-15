@@ -9,6 +9,7 @@ import pygame
 
 from damas.board import BRANCAS, PRETAS
 from damas.game import EMPATE
+from damas.limites import PROFUNDIDADE_MAXIMA, PROFUNDIDADE_MINIMA, ler_profundidade
 from damas.search import formatar_valor
 from viewer.jogo import Jogo
 from viewer.render_board import (
@@ -90,6 +91,8 @@ class TelaDeJogo:
         self.etapa = 0  # qual estado do pensamento do agente está na tela
         self.etapa_desde = 0.0
         self.painel = Painel(self.x, altura, fontes)
+        self.digitando: str | None = None  # texto do campo de profundidade; None = campo fechado
+        self.erro_profundidade = ""
         self._montar_botoes()
 
     @property
@@ -104,6 +107,7 @@ class TelaDeJogo:
         l4 = (largura - 3 * vao) // 4
         self.botoes = [(pygame.Rect(x + i * (l4 + vao), y, l4, 34), nome, ("nivel", prof))
                        for i, (prof, nome) in enumerate(NIVEIS)]
+        self.campo = pygame.Rect(x + largura - 64, y - 34, 64, 26)
         l2, l3 = (largura - vao) // 2, (largura - 2 * vao) // 3
         self.botoes += [
             (pygame.Rect(x, y + 44, l2, 34), "Setas do agente", ("setas", None)),
@@ -113,8 +117,32 @@ class TelaDeJogo:
             (pygame.Rect(x + 2 * (l3 + vao), y + 88, l3, 36), "Desfazer", ("desfazer", None)),
         ]
 
+    def _abrir_campo(self) -> None:
+        self.digitando, self.erro_profundidade = "", ""
+
+    def _fechar_campo(self) -> None:
+        self.digitando, self.erro_profundidade = None, ""
+
+    def _digitar(self, evento) -> None:
+        """Teclado enquanto o campo de profundidade está aberto (os atalhos ficam desligados)."""
+        if evento.key == pygame.K_ESCAPE:
+            self._fechar_campo()
+        elif evento.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            try:
+                self.jogo.profundidade = ler_profundidade(self.digitando)
+            except ValueError as erro:
+                self.digitando, self.erro_profundidade = "", str(erro)  # campo limpo, para tentar de novo
+            else:
+                self._fechar_campo()
+        elif evento.key == pygame.K_BACKSPACE:
+            self.digitando = self.digitando[:-1]
+        elif evento.unicode and evento.unicode.isprintable() and len(self.digitando) < 5:
+            # Qualquer caractere entra: é a conferência que explica o que está errado.
+            self.digitando += evento.unicode
+
     def _acionar(self, acao) -> None:
         nome, valor = acao
+        self._fechar_campo()
         if nome == "nivel":
             self.jogo.profundidade = valor  # vale a partir do próximo lance do agente
             return
@@ -138,6 +166,8 @@ class TelaDeJogo:
     def tratar(self, evento) -> None:
         if evento.type == pygame.QUIT:
             self.sair = True
+        elif evento.type == pygame.KEYDOWN and self.digitando is not None:
+            self._digitar(evento)
         elif evento.type == pygame.KEYDOWN:
             if evento.key == pygame.K_ESCAPE:
                 self.sair = True
@@ -163,10 +193,14 @@ class TelaDeJogo:
             self._soltar(evento.pos)
 
     def _apertar(self, ponto) -> None:
+        if self.campo.collidepoint(ponto):
+            self._abrir_campo()
+            return
         for ret, _, acao in self.botoes:
             if ret.collidepoint(ponto):
                 self._acionar(acao)
                 return
+        self._fechar_campo()
         jogo = self.jogo
         if self.animacao is not None or not jogo.vez_do_humano:
             return
@@ -338,10 +372,11 @@ class TelaDeJogo:
         nivel_y = self.botoes[0][0].y
         estado = self.pensamento_na_tela
         if self.mostrar_analise and estado is not None:
-            self._analise(tela, estado, y, nivel_y - 34)
+            self._analise(tela, estado, y, self.campo.y - 4)
 
         tela.blit(self.f["negrito"].render("Nível do agente", True, COR_TITULO), (self.x + 16, nivel_y - 26))
         dica = None
+        self._campo_de_profundidade(tela)
         for ret, nome, acao in self.botoes:
             alternador = {"setas": self.mostrar_setas, "analise": self.mostrar_analise}.get(acao[0])
             ativo = alternador if alternador is not None else acao == ("nivel", jogo.profundidade)
@@ -358,8 +393,24 @@ class TelaDeJogo:
                 dica = (nome, DICAS_NIVEL.get(acao[1]))
         ajuda = self.f["pequena"].render("S setas · A análise · N nova · U desfazer · Esc sai", True, COR_SUAVE)
         tela.blit(ajuda, (self.x + 16, self.altura - 34))
-        if dica is not None:
-            self._dica(tela, *dica, base=nivel_y - 6)
+        if self.erro_profundidade:
+            self._dica(tela, "Profundidade inválida", (self.erro_profundidade, "Digite outro número e tecle Enter."),
+                       base=self.campo.y - 6, cor=COR_CAPTURADA)
+        elif dica is not None:
+            self._dica(tela, *dica, base=self.campo.y - 6)
+
+    def _campo_de_profundidade(self, tela) -> None:
+        aberto = self.digitando is not None
+        rotulo = self.f["pequena"].render(
+            f"Profundidade ({PROFUNDIDADE_MINIMA} a {PROFUNDIDADE_MAXIMA})", True, COR_SUAVE)
+        tela.blit(rotulo, rotulo.get_rect(midright=(self.campo.x - 8, self.campo.centery)))
+        pygame.draw.rect(tela, (255, 255, 255), self.campo, border_radius=5)
+        borda = COR_CAPTURADA if self.erro_profundidade else COR_MELHOR if aberto else COR_SUAVE
+        pygame.draw.rect(tela, borda, self.campo, 2 if aberto else 1, border_radius=5)
+        cursor = "|" if aberto and int(time.monotonic() * 2) % 2 == 0 else ""
+        texto = self.digitando + cursor if aberto else str(self.jogo.profundidade)
+        img = self.f["normal"].render(texto, True, COR_TEXTO)
+        tela.blit(img, img.get_rect(center=self.campo.center))
 
     def _analise(self, tela, estado, y, limite) -> None:
         """Como o agente está pensando (ou pensou): o mesmo conteúdo do painel do replay."""
@@ -385,8 +436,8 @@ class TelaDeJogo:
             painel._titulo("Principal variation")
             painel._paragrafo(" ".join(e.pv), "pequena")
 
-    def _dica(self, tela, nome, textos, base) -> None:
-        """Caixa acima dos botões de nível, enquanto o mouse está sobre um deles."""
+    def _dica(self, tela, nome, textos, base, cor=(44, 42, 40)) -> None:
+        """Caixa de texto acima dos botões: a dica de um nível ou o erro do campo de profundidade."""
         if textos is None:
             return
         largura = LARGURA_PAINEL - 32
@@ -396,7 +447,7 @@ class TelaDeJogo:
         imagens = [self.f[fonte].render(texto, True, (255, 255, 255)) for texto, fonte in linhas]
         altura = sum(i.get_height() + 3 for i in imagens) + 18
         caixa = pygame.Rect(self.x + 16, base - altura, largura, altura)
-        pygame.draw.rect(tela, (44, 42, 40), caixa, border_radius=8)
+        pygame.draw.rect(tela, cor, caixa, border_radius=8)
         y = caixa.y + 9
         for img in imagens:
             tela.blit(img, (caixa.x + 12, y))
