@@ -31,7 +31,7 @@ A análise completa, com a margem de erro das comparações e os limites do estu
 Requer **Python 3.12 ou mais novo**.
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/CarlosRamos-code/damas-minimax.git
 cd damas-minimax
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
