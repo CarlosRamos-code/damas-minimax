@@ -65,8 +65,11 @@ Cada seta tem uma etiqueta com o valor (`+1.40`), o limite (`≤ +0.30`) ou `cut
 python -m viewer partida --profundidade 6 --avaliacao posicional
 python -m viewer analise --posicao "W:Wg3,h4,g5,f6:Be3,e7,d8,f8" --profundidade 8
 python -m viewer replay traces/exemplo.json
+python scripts/make_gif.py --trace traces/exemplo.json --saida docs/demo.gif
 python scripts/make_gif.py --frames docs/frames --saida docs/demo.gif
 ```
+
+O `make_gif.py` monta um GIF de duas formas: com `--trace`, desenha o replay de um trace sem abrir janela (é assim que o `docs/demo.gif` é gerado); com `--frames`, usa os quadros salvos com a tecla S.
 
 - **partida:** agente × agente ao vivo. A cada profundidade concluída, as setas e o painel são atualizados. Depois a peça anda, salto por salto nas capturas, e a explicação do lance fica no painel. Opções: `--semente`, `--max-lances`, `--posicao`.
 - **analise:** a tela parada numa posição, com o valor exato de todos os lances da raiz.
@@ -83,6 +86,14 @@ python scripts/make_gif.py --frames docs/frames --saida docs/demo.gif
 | P | principal variation em setas numeradas |
 | S | salvar o frame em `docs/frames/` |
 | Esc | sair |
+
+## Análise dos resultados
+
+O notebook `analysis/analise_resultados.ipynb` traz a matriz de confronto, o custo dos algoritmos, o branching factor e as conclusões. Ele lê os dados já prontos de `results/*.csv.gz`, então não é preciso rodar o torneio antes. Para executá-lo de novo e refazer os gráficos de `docs/img/`:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace analysis/analise_resultados.ipynb
+```
 
 ## Como a explicação é gerada
 

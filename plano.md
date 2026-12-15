@@ -546,7 +546,7 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
   - modo partida ao vivo;
   - `make_gif` com e sem frames.
 
-## Etapa 11: análise exploratória (em andamento)
+## Etapa 11: análise exploratória
 
 ### Execução do torneio
 - As 3 528 partidas terminaram em 77.7 minutos, com 12 processos.
@@ -589,3 +589,24 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
 
 - No final com damas, o iterative deepening com tabela gasta mais que o alpha-beta direto. A tabela só é usada depois de lances irreversíveis, e nos trechos só de damas ela quase não ajuda, enquanto as iterações rasas continuam custando.
 - Os dados ficam em `results/` também comprimidos (`partidas.csv.gz`, `lances.csv.gz`, `buscas.csv.gz`), que o pandas lê diretamente; o `lances.csv` cai de 37 MB para cerca de 8 MB.
+
+### Notebook de análise
+- `analysis/analise_resultados.ipynb` lê os dados de `results/*.csv.gz` e salva os gráficos em `docs/img/`.
+- **Matriz de confronto:** percentual de vitórias de cada configuração contra cada adversária, em 98 partidas.
+  - Quem busca 2 níveis a mais vence 87% das partidas (4 contra 2) e 72% (6 contra 4).
+  - Na profundidade 6, `posicional` e `mobilidade` fazem 70% e 71% dos pontos contra `material`.
+- **[Decisão]** As comparações entre avaliações trazem intervalos de 95% por bootstrap, sorteando **aberturas** e não partidas, porque as duas partidas de uma abertura compartilham o começo. Com isso, a vantagem da mobilidade sobre a posicional só fica demonstrada na profundidade 4.
+- **Branching factor:** a média sobe bastante depois da jogada 60, mas a essa altura restam só as partidas longas.
+  - Para saber se a subida era só esse efeito, a média foi refeita apenas com as 511 partidas de 100 jogadas ou mais. A subida continua lá: de 5.7 lances (jogadas 41 a 60) para 11.6 (81 a 100).
+- **Problema: a média escondia o comportamento da tabela no meio-jogo.**
+  - Pelo total de nós, o iterative deepening com tabela gasta menos que o alpha-beta direto no meio-jogo (1.37 vez menos). Na posição típica acontece o contrário: a mediana é 0.88, ou seja, ele gasta mais. O ganho vem de poucas posições muito caras.
+  - **[Decisão]** Os ganhos aparecem sempre nas duas medidas, total e mediana.
+- **Move ordering:** ganho total de 0% a 4% na profundidade 6, o que confirma em 900 posições o achado da Etapa 7.
+- Os tempos não entram nas conclusões, porque foram medidos com 12 processos em paralelo.
+
+### GIF de demonstração
+- **[Decisão]** O `docs/demo.gif` é gerado por um comando, a partir do `traces/exemplo.json`, sem abrir janela: `python scripts/make_gif.py --trace traces/exemplo.json --saida docs/demo.gif`. Assim qualquer pessoa consegue refazê-lo. A montagem a partir dos frames salvos com a tecla S continua disponível.
+- O desenho de um quadro saiu do laço principal do visualizador para uma função própria, `desenhar_quadro`, usada pelos dois. O GIF mostra exatamente a mesma tela.
+- **[Refeito]** Na primeira versão, o verde da seta do melhor lance e o vermelho das peças capturadas viraram cinza e marrom: ocupam poucos pixels e sumiram na redução de cores do formato GIF. As cores do visualizador passaram a entrar sempre na paleta, e um teste confere o verde.
+- O GIF tem 108 quadros, 58 segundos e 0.7 MB.
+- **Total: 215 testes passando. Marco 5 (Etapas 10 e 11) concluído.**

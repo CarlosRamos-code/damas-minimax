@@ -20,7 +20,15 @@ from damas.search import buscar  # noqa: E402
 from damas.trace import Gravador, gravar  # noqa: E402
 from damas.trace import carregar as carregar_trace  # noqa: E402
 from viewer.__main__ import main  # noqa: E402
-from viewer.render_board import LADO_TABULEIRO, MARGEM, TAMANHO_CASA, centro_da_casa, etiqueta, interpolar  # noqa: E402
+from viewer.render_board import (  # noqa: E402
+    COR_MELHOR,
+    LADO_TABULEIRO,
+    MARGEM,
+    TAMANHO_CASA,
+    centro_da_casa,
+    etiqueta,
+    interpolar,
+)
 from viewer.state import LinhaDoTempo  # noqa: E402
 
 EXEMPLO = RAIZ / "traces" / "exemplo.json"
@@ -142,3 +150,21 @@ def test_make_gif(tmp_path):
 def test_make_gif_sem_frames(tmp_path):
     with pytest.raises(SystemExit):
         make_gif.montar_gif(tmp_path, tmp_path / "x.gif")
+
+
+def test_make_gif_do_trace(tmp_path):
+    from PIL import Image
+    saida = tmp_path / "demo.gif"
+    # 1 lance simples na profundidade 4: 4 depth_done + best_move + 3 quadros de animação + lance jogado.
+    assert make_gif.main(["--trace", str(EXEMPLO), "--saida", str(saida), "--max-lances", "1"]) == 0
+    with Image.open(saida) as gif:
+        assert gif.size[0] == make_gif.LARGURA_GIF
+        total = 0
+        cores = set()
+        for i in range(gif.n_frames):
+            gif.seek(i)
+            total += gif.info["duration"]
+            cores |= {cor for _, cor in gif.convert("RGB").getcolors(maxcolors=1 << 24)}
+    assert COR_MELHOR in cores  # o verde da seta não pode sumir na redução de cores
+    # O Pillow junta quadros idênticos; a duração total não muda.
+    assert total == 4 * 500 + 2200 + 3 * 90 + 400

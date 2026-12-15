@@ -93,6 +93,24 @@ def _fontes():
     }
 
 
+def desenhar_quadro(tela, fontes, painel, estado, modo, pausado=False, velocidade=8, mostrar_pv=False, t=None):
+    """Desenha um quadro completo. `t` (de 0 a 1) é o ponto da animação do último lance; None = sem animação."""
+    tela.fill((255, 255, 255))
+    desenhar_tabuleiro(tela, fontes["pequena"])
+    if t is not None:
+        lance, antes = estado.ultimo_lance, estado.pos_antes_do_lance
+        # Golpe turco: as capturadas só saem no fim do lance.
+        desenhar_pecas(tela, antes, esconder={lance.origem})
+        desenhar_peca(tela, antes.casas[lance.origem], interpolar(lance.caminho, t))
+    elif estado.pos is not None:
+        desenhar_pecas(tela, estado.pos)
+        desenhar_candidatos(tela, fontes["seta"], estado.candidatos, estado.melhor, estado.lance_externo)
+        if mostrar_pv and estado.explicacao and estado.melhor is not None:
+            pv = next((c.pv for c in estado.candidatos if c.lance == estado.melhor), ())
+            desenhar_pv(tela, fontes["seta"], pv)
+    painel.desenhar(tela, estado, pausado, velocidade, modo, mostrar_pv)
+
+
 def executar(modo, linha, fila=None, pausado=False, ir_ao_fim=False, quadros=None, gravar_em=None):
     pygame.init()
     tela = pygame.display.set_mode((LARGURA, ALTURA))
@@ -142,30 +160,17 @@ def executar(modo, linha, fila=None, pausado=False, ir_ao_fim=False, quadros=Non
                     break
 
         estado = linha.estado(indice)
-        tela.fill((255, 255, 255))
-        desenhar_tabuleiro(tela, fontes["pequena"])
-
-        animando = False
+        t_animacao = None
         if animacao is not None and animacao[0] == indice and estado.ultimo_lance is not None:
             lance = estado.ultimo_lance
             duracao = SEGUNDOS_POR_SALTO * (len(lance.caminho) - 1) * max(1.0, 8 / max(controles.velocidade, 1))
             t = (time.monotonic() - animacao[1]) / duracao
             if t < 1:
-                animando = True
-                antes = estado.pos_antes_do_lance
-                # Golpe turco: as capturadas só saem no fim do lance.
-                desenhar_pecas(tela, antes, esconder={lance.origem})
-                desenhar_peca(tela, antes.casas[lance.origem], interpolar(lance.caminho, t))
+                t_animacao = t
             else:
                 animacao = None
-        if not animando and estado.pos is not None:
-            desenhar_pecas(tela, estado.pos)
-            desenhar_candidatos(tela, fontes["seta"], estado.candidatos, estado.melhor, estado.lance_externo)
-            if controles.mostrar_pv and estado.explicacao and estado.melhor is not None:
-                pv = next((c.pv for c in estado.candidatos if c.lance == estado.melhor), ())
-                desenhar_pv(tela, fontes["seta"], pv)
-
-        painel.desenhar(tela, estado, controles.pausado, controles.velocidade, modo, controles.mostrar_pv)
+        desenhar_quadro(tela, fontes, painel, estado, modo, controles.pausado, controles.velocidade,
+                        controles.mostrar_pv, t_animacao)
         pygame.display.flip()
 
         if controles.salvar_frame:
