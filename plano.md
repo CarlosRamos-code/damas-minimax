@@ -624,3 +624,24 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
   - Os 215 testes passaram.
   - Rodaram sem erro: `analyze.py`, o visualizador (replay e análise, sem tela), o torneio curto, o notebook, o GIF e a comparação, esta com uma amostra pequena.
   - O GIF e os cinco gráficos saíram idênticos, byte a byte, aos do projeto.
+
+## Etapa 15: teste de reconstrução (em andamento)
+
+- O projeto foi baixado do repositório publicado para uma pasta nova, e os comandos do README foram seguidos sem conhecimento prévio.
+- **Reprodutibilidade:** 60 partidas publicadas do torneio foram jogadas de novo com as mesmas sementes. Os 4 342 lances saíram idênticos, com os mesmos valores e contagens de nós.
+- **Problemas encontrados no README:**
+  - não dizia como sair do jogo no terminal (`Ctrl+C`);
+  - sem ativar o ambiente virtual, o comando `python` não é encontrado. O README passou a lembrar de ativá-lo a cada novo terminal e mostra os erros que aparecem quando isso é esquecido.
+
+### Modo jogar (acréscimo ao plano)
+- **Problema:** ao jogar contra o agente no terminal, o autor achou a experiência ruim: o tabuleiro em letras é difícil de ler, e cada lance precisa ser digitado.
+- **[Decisão]** O visualizador ganhou um quarto modo, `python -m viewer jogar`, com o mesmo tabuleiro do replay e as peças movidas com o mouse, por clique ou arraste. O `play.py` continua disponível para quem quiser jogar no terminal.
+- **Estrutura:** `viewer/jogo.py` tem as regras de interação, sem pygame, e pode ser testado sem tela; `viewer/jogar.py` trata o mouse e desenha.
+- **Ajuda ao jogador:** as casas de destino ficam marcadas, as peças que podem capturar ganham contorno, e um lance recusado vem com o motivo (captura obrigatória, lei da maioria ou peça presa). Com as pretas, o tabuleiro gira.
+- **Captura múltipla:** pode ser feita casa a casa ou direto à casa final. Se houver mais de um caminho até ela, o jogo pede para passar pelas casas uma a uma. As peças capturadas só saem no fim (golpe turco).
+- **[Decisão]** Neste modo, o agente tem um limite de 5 segundos por lance e sorteia entre os lances de mesmo valor. Aqui a fluidez e a variedade valem mais que a reprodutibilidade; os experimentos continuam só com profundidade e semente fixas.
+- **[Refeito]** Depois de jogar na primeira versão, o autor sentiu falta de duas coisas:
+  - **saber o que muda entre os níveis:** passar o mouse sobre um nível mostra quantas jogadas ele enxerga e o resultado no torneio. O nível Expert (profundidade 8) não jogou o torneio, e a dica diz isso;
+  - **ver o agente pensando:** as setas e o painel do replay passaram a aparecer também aqui, uma profundidade por vez, antes de a peça andar. Setas e análise podem ser desligadas em separado.
+- As explicações tratavam por "você" quem faz o lance. No modo jogar, quem lê é o adversário do agente, então o texto é ajustado: "o agente captura 1, você captura 2".
+- **Testes (`tests/test_jogar.py`):** 23, entre eles uma partida inteira jogada com eventos de mouse. **Total: 238 testes.**

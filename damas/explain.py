@@ -28,7 +28,7 @@ from damas.rules import (
     analisar_legalidade,
     lances_legais,
 )
-from damas.search import EXATO, LIMIAR_FIM, PODADO, ResultadoBusca, ValorRaiz
+from damas.search import EXATO, LIMIAR_FIM, PODADO, ResultadoBusca, ValorRaiz, no_de_jogadas
 
 ORDEM_REGRAS = (LEI_DA_MAIORIA, CAPTURA_OBRIGATORIA, UNICO_LANCE)
 
@@ -115,9 +115,9 @@ def _eventos(pos: Posicao, pv: tuple[Lance, ...], jogador: int, valor: float | N
     elif deles:
         eventos.insert(0, f"o adversário captura {deles} peça(s)")
     if valor is not None and valor > LIMIAR_FIM:
-        eventos.append(f"vitória forçada em {round(VITORIA - valor)} jogadas")
+        eventos.append(f"vitória forçada em {no_de_jogadas(round(VITORIA - valor))}")
     elif valor is not None and valor < -LIMIAR_FIM:
-        eventos.append(f"derrota inevitável em {round(VITORIA + valor)} jogadas")
+        eventos.append(f"derrota inevitável em {no_de_jogadas(round(VITORIA + valor))}")
     return eventos
 
 
@@ -174,7 +174,7 @@ def explicar(raiz: Partida | Posicao, resultado: ResultadoBusca) -> Explicacao:
     if motivo is not None:
         partes.append(_frase_regra(motivo, melhor.lance, len(legalidade.lances), unico and motivo != UNICO_LANCE))
     if melhor.valor > LIMIAR_FIM:
-        partes.append(f"Leva a uma vitória forçada em {round(VITORIA - melhor.valor)} jogadas.")
+        partes.append(f"Leva a uma vitória forçada em {no_de_jogadas(round(VITORIA - melhor.valor))}.")
     elif segundo is not None and motivo != UNICO_LANCE:
         if abs(margem) <= TOLERANCIA and not margem_minima:
             partes.append(f"Tem o mesmo valor que {segundo.lance.notacao()}; foi escolhido pela ordem de busca.")

@@ -7,7 +7,7 @@
 Um agente que joga damas brasileiras com **busca adversarial** e explica por que escolheu cada lance. O projeto tem três partes:
 
 - **Motor:** regras completas, minimax, alpha-beta e iterative deepening, só com a biblioteca padrão do Python.
-- **Visualizador:** mostra os lances que o agente considera, o valor de cada um e a explicação da escolha.
+- **Visualizador:** permite jogar contra o agente com o mouse e mostra os lances que o agente considera, o valor de cada um e a explicação da escolha.
 - **Experimentos:** um torneio de 3 528 partidas entre 9 configurações do agente e uma comparação de 5 algoritmos de busca em 900 posições.
 
 ## Resultados
@@ -40,11 +40,13 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Para conferir se está tudo certo, abra o replay de exemplo:
+Para conferir se está tudo certo, jogue uma partida:
 
 ```bash
-python -m viewer replay traces/exemplo.json
+python -m viewer jogar
 ```
+
+A cada novo terminal, ative o ambiente de novo com `source .venv/bin/activate`. Sem isso, aparecem erros como `Comando 'python' não encontrado` ou `No module named 'pygame'`.
 
 ## Como usar
 
@@ -54,12 +56,31 @@ As posições são escritas no formato FEN do PDN, com as casas em notação alg
 
 Os lances são escritos com o caminho completo: `c3-d4` para um lance simples, `c3:e5:c7` para uma captura (também se aceita `x` no lugar de `:`).
 
-### Jogar contra o agente no terminal
+### Jogar contra o agente
+
+```bash
+python -m viewer jogar
+python -m viewer jogar --cor pretas --profundidade 4
+```
+
+![O modo jogar: tabuleiro com a peça selecionada, as casas de destino marcadas e o painel com a explicação do lance do agente](docs/img/jogar.png)
+
+- **Para mover,** arraste a peça, ou clique nela e depois no destino. As casas possíveis ficam marcadas em verde.
+- **Captura obrigatória:** as peças que podem capturar ganham um contorno verde.
+- **Captura múltipla:** vá casa a casa ou direto à casa final. As peças já capturadas ficam marcadas em vermelho e saem no fim do lance.
+- **Agente pensando:** antes de cada lance, as setas mostram as opções que ele considera, uma profundidade por vez, e o painel traz as métricas, o motivo da escolha e a tabela de componentes. Os botões **Setas do agente** e **Análise do agente** desligam cada parte; com as duas desligadas, ele responde sem essas pausas.
+- **Níveis:** Fácil, Médio, Difícil e Expert buscam 2, 4, 6 e 8 jogadas à frente, com até 5 segundos por lance. Passe o mouse sobre um nível para ver a diferença.
+
+Atalhos: `S` setas, `A` análise, `N` nova partida, `U` desfazer, botão direito cancela a seleção e `Esc` sai. Opções: `--cor`, `--profundidade`, `--avaliacao`, `--posicao` e `--semente`.
+
+### Jogar no terminal
 
 ```bash
 python scripts/play.py --profundidade 6 --avaliacao posicional
 python scripts/play.py --cor pretas --profundidade 4
 ```
+
+A cada vez, o programa mostra os lances legais, e basta digitar um deles. Para sair, use `Ctrl+C`.
 
 Opções: `--profundidade` (padrão 6), `--avaliacao` (`material`, `posicional` ou `mobilidade`; padrão `posicional`), `--cor` (`brancas` ou `pretas`), `--posicao` (posição inicial em FEN) e `--semente` (desempate entre lances de mesmo valor).
 
@@ -154,7 +175,7 @@ Com `--trace`, o GIF é desenhado sem abrir janela. Com `--frames docs/frames`, 
 pytest
 ```
 
-São 215 testes, que levam cerca de 2 minutos. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
+São 238 testes, que levam cerca de 2 minutos e meio. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
 
 ## Regras implementadas
 

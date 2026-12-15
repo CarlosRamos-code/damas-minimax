@@ -1,6 +1,7 @@
 """Visualizador: tabuleiro à esquerda, painel à direita.
 
 Modos:
+    python -m viewer jogar --cor brancas --profundidade 6
     python -m viewer partida --profundidade 6 --avaliacao posicional
     python -m viewer analise --posicao "<FEN>" --profundidade 8
     python -m viewer replay traces/exemplo.json
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import pygame
 
-from damas.board import BRANCAS, carregar
+from damas.board import BRANCAS, PRETAS, carregar
 from damas.evaluation import FUNCOES
 from damas.game import Partida
 from damas.search import buscar, melhores_lances
@@ -192,9 +193,35 @@ def executar(modo, linha, fila=None, pausado=False, ir_ao_fim=False, quadros=Non
     return linha
 
 
-def main(argv: list[str] | None = None) -> LinhaDoTempo:
+def jogar(args):
+    """Modo jogar: humano × agente, com o mouse."""
+    from viewer.jogar import executar_jogo
+    from viewer.jogo import Jogo
+
+    cor = BRANCAS if args.cor == "brancas" else PRETAS
+    pos = carregar(args.posicao) if args.posicao else None
+    jogo = Jogo(cor, args.profundidade, args.avaliacao, pos, args.semente)
+    pygame.init()
+    tela = pygame.display.set_mode((LARGURA, ALTURA))
+    pygame.display.set_caption("Damas: jogar")
+    try:
+        return executar_jogo(jogo, _fontes(), tela, ALTURA, args.quadros)
+    finally:
+        jogo.nova()  # cancela a busca que ainda estiver rodando
+        pygame.quit()
+
+
+def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(prog="python -m viewer", description="Visualizador da busca.")
     sub = parser.add_subparsers(dest="modo", required=True)
+
+    p_jogar = sub.add_parser("jogar", help="você × agente, clicando ou arrastando as peças")
+    p_jogar.add_argument("--cor", choices=("brancas", "pretas"), default="brancas", help="a sua cor")
+    p_jogar.add_argument("--profundidade", type=int, default=6, help="nível do agente (padrão: 6)")
+    p_jogar.add_argument("--avaliacao", choices=FUNCOES, default="posicional")
+    p_jogar.add_argument("--posicao", help="posição inicial em FEN")
+    p_jogar.add_argument("--semente", type=int, help="semente para o sorteio entre lances de mesmo valor")
+    p_jogar.add_argument("--quadros", type=int, help=argparse.SUPPRESS)
 
     p_partida = sub.add_parser("partida", help="agente × agente ao vivo")
     p_partida.add_argument("--profundidade", type=int, default=6)
@@ -216,6 +243,8 @@ def main(argv: list[str] | None = None) -> LinhaDoTempo:
         p.add_argument("--quadros", type=int, help=argparse.SUPPRESS)  # testes: sai depois de N quadros
     args = parser.parse_args(argv)
 
+    if args.modo == "jogar":
+        return jogar(args)
     if args.modo == "replay":
         linha = LinhaDoTempo(carregar_trace(args.arquivo))
         return executar("replay", linha, quadros=args.quadros, gravar_em=args.gravar)

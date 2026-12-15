@@ -6,7 +6,7 @@ import math
 
 import pygame
 
-from damas.board import CASAS, VAZIO, casa_para_linha_coluna
+from damas.board import CASAS, VAZIO, casa_para_linha_coluna, linha_coluna_para_casa
 from damas.rules import Lance
 from damas.search import EXATO, LIMITE_SUPERIOR, PODADO
 
@@ -28,17 +28,30 @@ COR_PV = (230, 140, 30)
 COR_COORD = (90, 90, 90)
 
 
-def centro_da_casa(casa: int) -> tuple[int, int]:
-    """Coordenada de pixel do centro da casa (brancas embaixo, coluna a à esquerda)."""
+def centro_da_casa(casa: int, invertido: bool = False) -> tuple[int, int]:
+    """Coordenada de pixel do centro da casa (brancas embaixo, coluna a à esquerda).
+    `invertido` gira o tabuleiro: pretas embaixo."""
     linha, coluna = casa_para_linha_coluna(casa)
+    if invertido:
+        linha, coluna = 7 - linha, 7 - coluna
     x = MARGEM + coluna * TAMANHO_CASA + TAMANHO_CASA // 2
     y = MARGEM + (7 - linha) * TAMANHO_CASA + TAMANHO_CASA // 2
     return x, y
 
 
-def interpolar(caminho: tuple[int, ...], t: float) -> tuple[float, float]:
+def casa_no_pixel(x: float, y: float, invertido: bool = False) -> int | None:
+    """Casa escura sob o ponto da tela; None fora do tabuleiro ou numa casa clara."""
+    coluna, linha = int((x - MARGEM) // TAMANHO_CASA), 7 - int((y - MARGEM) // TAMANHO_CASA)
+    if not (0 <= linha < 8 and 0 <= coluna < 8):
+        return None
+    if invertido:
+        linha, coluna = 7 - linha, 7 - coluna
+    return linha_coluna_para_casa(linha, coluna)
+
+
+def interpolar(caminho: tuple[int, ...], t: float, invertido: bool = False) -> tuple[float, float]:
     """Ponto ao longo do caminho de um lance; t de 0 (origem) a 1 (destino)."""
-    pontos = [centro_da_casa(c) for c in caminho]
+    pontos = [centro_da_casa(c, invertido) for c in caminho]
     if len(pontos) == 1 or t <= 0:
         return pontos[0]
     if t >= 1:
@@ -50,19 +63,19 @@ def interpolar(caminho: tuple[int, ...], t: float) -> tuple[float, float]:
     return x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
 
 
-def desenhar_tabuleiro(tela, fonte_pequena) -> None:
+def desenhar_tabuleiro(tela, fonte_pequena, invertido: bool = False) -> None:
     for linha in range(8):
         for coluna in range(8):
             cor = COR_ESCURA if (linha + coluna) % 2 == 0 else COR_CLARA
             ret = pygame.Rect(MARGEM + coluna * TAMANHO_CASA, MARGEM + (7 - linha) * TAMANHO_CASA,
                               TAMANHO_CASA, TAMANHO_CASA)
             pygame.draw.rect(tela, cor, ret)
-    for i, letra in enumerate("abcdefgh"):
+    for i, letra in enumerate("hgfedcba" if invertido else "abcdefgh"):
         img = fonte_pequena.render(letra, True, COR_COORD)
         tela.blit(img, (MARGEM + i * TAMANHO_CASA + TAMANHO_CASA // 2 - img.get_width() // 2,
                         MARGEM + LADO_TABULEIRO + 4))
     for i in range(8):
-        img = fonte_pequena.render(str(i + 1), True, COR_COORD)
+        img = fonte_pequena.render(str(8 - i if invertido else i + 1), True, COR_COORD)
         tela.blit(img, (MARGEM - 16, MARGEM + (7 - i) * TAMANHO_CASA + TAMANHO_CASA // 2 - img.get_height() // 2))
 
 
@@ -78,16 +91,16 @@ def desenhar_peca(tela, peca: int, centro) -> None:
         pygame.draw.circle(tela, COR_DAMA, (x, y), 6)
 
 
-def desenhar_pecas(tela, pos, esconder: set[int] = frozenset()) -> None:
+def desenhar_pecas(tela, pos, esconder: set[int] = frozenset(), invertido: bool = False) -> None:
     for casa in CASAS:
         peca = pos.casas[casa]
         if peca != VAZIO and casa not in esconder:
-            desenhar_peca(tela, peca, centro_da_casa(casa))
+            desenhar_peca(tela, peca, centro_da_casa(casa, invertido))
 
 
-def destacar_capturadas(tela, casas) -> None:
+def destacar_capturadas(tela, casas, invertido: bool = False) -> None:
     for casa in casas:
-        pygame.draw.circle(tela, COR_CAPTURADA, centro_da_casa(casa), TAMANHO_CASA // 2 - 3, 4)
+        pygame.draw.circle(tela, COR_CAPTURADA, centro_da_casa(casa, invertido), TAMANHO_CASA // 2 - 3, 4)
 
 
 def _segmento_tracejado(tela, cor, a, b, largura, traco=10, vao=8) -> None:
@@ -103,9 +116,9 @@ def _segmento_tracejado(tela, cor, a, b, largura, traco=10, vao=8) -> None:
         pygame.draw.line(tela, cor, p0, p1, largura)
 
 
-def desenhar_seta(tela, lance: Lance, cor, largura: int, tracejada: bool = False) -> None:
+def desenhar_seta(tela, lance: Lance, cor, largura: int, tracejada: bool = False, invertido: bool = False) -> None:
     """Seta que sai da peça e passa por todas as casas de pouso (capturas múltiplas têm quebras)."""
-    pontos = [centro_da_casa(c) for c in lance.caminho]
+    pontos = [centro_da_casa(c, invertido) for c in lance.caminho]
     for a, b in zip(pontos, pontos[1:]):
         if tracejada:
             _segmento_tracejado(tela, cor, a, b, largura)
@@ -134,10 +147,10 @@ def etiqueta(valor: float | None, bound: str) -> str:
     return f"≤ {texto}" if bound == LIMITE_SUPERIOR else texto
 
 
-def desenhar_etiqueta(tela, fonte, lance: Lance, texto: str, cor) -> None:
+def desenhar_etiqueta(tela, fonte, lance: Lance, texto: str, cor, invertido: bool = False) -> None:
     if not texto:
         return
-    (x0, y0), (x1, y1) = centro_da_casa(lance.caminho[-2]), centro_da_casa(lance.caminho[-1])
+    (x0, y0), (x1, y1) = (centro_da_casa(c, invertido) for c in lance.caminho[-2:])
     x, y = (x0 + 2 * x1) / 3, (y0 + 2 * y1) / 3
     img = fonte.render(texto, True, (255, 255, 255))
     caixa = img.get_rect(center=(int(x), int(y)))
@@ -145,21 +158,22 @@ def desenhar_etiqueta(tela, fonte, lance: Lance, texto: str, cor) -> None:
     tela.blit(img, caixa)
 
 
-def desenhar_candidatos(tela, fonte, candidatos, melhor: Lance | None, lance_externo: Lance | None = None) -> None:
+def desenhar_candidatos(tela, fonte, candidatos, melhor: Lance | None, lance_externo: Lance | None = None,
+                        invertido: bool = False) -> None:
     """Setas de todos os lances candidatos: melhor em verde e mais grossa; outros em cinza;
     podados em cinza tracejado; lance externo (se houver) em azul."""
     for c in candidatos:
         if c.lance == melhor:
             continue
-        desenhar_seta(tela, c.lance, COR_OUTRO, 4, tracejada=c.bound == PODADO)
-        desenhar_etiqueta(tela, fonte, c.lance, etiqueta(c.valor, c.bound), COR_OUTRO)
+        desenhar_seta(tela, c.lance, COR_OUTRO, 4, c.bound == PODADO, invertido)
+        desenhar_etiqueta(tela, fonte, c.lance, etiqueta(c.valor, c.bound), COR_OUTRO, invertido)
     if lance_externo is not None:
-        desenhar_seta(tela, lance_externo, COR_EXTERNO, 6)
+        desenhar_seta(tela, lance_externo, COR_EXTERNO, 6, invertido=invertido)
     for c in candidatos:
         if c.lance == melhor:
-            destacar_capturadas(tela, c.lance.capturadas)
-            desenhar_seta(tela, c.lance, COR_MELHOR, 8)
-            desenhar_etiqueta(tela, fonte, c.lance, etiqueta(c.valor, c.bound), COR_MELHOR)
+            destacar_capturadas(tela, c.lance.capturadas, invertido)
+            desenhar_seta(tela, c.lance, COR_MELHOR, 8, invertido=invertido)
+            desenhar_etiqueta(tela, fonte, c.lance, etiqueta(c.valor, c.bound), COR_MELHOR, invertido)
 
 
 def desenhar_pv(tela, fonte, pv) -> None:

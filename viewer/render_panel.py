@@ -59,6 +59,15 @@ class Painel:
         self.y += 8
         self._texto(texto, "negrito", COR_TITULO)
 
+    def metricas(self, m: dict) -> None:
+        if m:
+            expandidos = m.get("nos_expandidos", 0)
+            cortes = m.get("cortes", 0)
+            pct = 100 * cortes / expandidos if expandidos else 0
+            self._titulo("Métricas")
+            self._texto(f"depth {m.get('profundidade', '')} · nodes expanded {expandidos}", "pequena")
+            self._texto(f"cutoffs {cortes} ({pct:.0f}% dos nós expandidos) · tempo {m.get('tempo', 0):.2f} s", "pequena")
+
     def desenhar(self, tela, estado, pausado: bool, velocidade: float, modo: str, mostrar_pv: bool) -> None:
         self.tela = tela
         self.y = 14
@@ -78,14 +87,7 @@ class Painel:
         elif not estado.busca_concluida:
             self._texto("Buscando…", "grande", COR_SUAVE)
 
-        m = estado.metricas
-        if m:
-            expandidos = m.get("nos_expandidos", 0)
-            cortes = m.get("cortes", 0)
-            pct = 100 * cortes / expandidos if expandidos else 0
-            self._titulo("Métricas")
-            self._texto(f"depth {m.get('profundidade', '')} · nodes expanded {expandidos}", "pequena")
-            self._texto(f"cutoffs {cortes} ({pct:.0f}% dos nós expandidos) · tempo {m.get('tempo', 0):.2f} s", "pequena")
+        self.metricas(estado.metricas)
 
         e = estado.explicacao
         if e is not None and e.lance:

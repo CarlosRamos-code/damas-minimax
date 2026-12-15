@@ -492,14 +492,18 @@ def buscar(
     return resultado
 
 
+def no_de_jogadas(n: int) -> str:
+    return "1 jogada" if n == 1 else f"{n} jogadas"
+
+
 def formatar_valor(valor: float | None) -> str:
     """Valor do ponto de vista de quem joga: '+0.12', ou vitória/derrota em N jogadas."""
     if valor is None:
         return "não avaliado"
     if valor > LIMIAR_FIM:
-        return f"vitória em {round(VITORIA - valor)} jogadas"
+        return f"vitória em {no_de_jogadas(round(VITORIA - valor))}"
     if valor < -LIMIAR_FIM:
-        return f"derrota em {round(VITORIA + valor)} jogadas"
+        return f"derrota em {no_de_jogadas(round(VITORIA + valor))}"
     return f"{valor:+.2f}"
 
 
