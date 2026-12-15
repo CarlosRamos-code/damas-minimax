@@ -1,0 +1,6 @@
+# Lista do que entra na imagem; o resto (inclusive o .env) fica de fora.
+*
+!requirements-api.txt
+!damas/
+!api/
+**/__pycache__/
