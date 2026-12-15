@@ -25,6 +25,7 @@ import pygame
 from damas.board import BRANCAS, PRETAS, carregar
 from damas.evaluation import FUNCOES
 from damas.game import Partida
+from damas.limites import PROFUNDIDADE_MAXIMA, PROFUNDIDADE_MINIMA, PROFUNDIDADE_PADRAO, pedir_profundidade
 from damas.search import buscar, melhores_lances
 from damas.trace import carregar as carregar_trace
 from damas.trace import gravar
@@ -46,6 +47,9 @@ RAIZ = Path(__file__).resolve().parent.parent
 LARGURA = LADO_TABULEIRO + 2 * MARGEM + LARGURA_PAINEL
 ALTURA = LADO_TABULEIRO + 2 * MARGEM + 16
 SEGUNDOS_POR_SALTO = 0.35
+AJUDA_PROFUNDIDADE = (
+    f"profundidade da busca, de {PROFUNDIDADE_MINIMA} a {PROFUNDIDADE_MAXIMA} (padrão: {PROFUNDIDADE_PADRAO})"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -211,20 +215,20 @@ def jogar(args):
         pygame.quit()
 
 
-def main(argv: list[str] | None = None):
+def main(argv: list[str] | None = None, entrada=None):
     parser = argparse.ArgumentParser(prog="python -m viewer", description="Visualizador da busca.")
     sub = parser.add_subparsers(dest="modo", required=True)
 
     p_jogar = sub.add_parser("jogar", help="você × agente, clicando ou arrastando as peças")
     p_jogar.add_argument("--cor", choices=("brancas", "pretas"), default="brancas", help="a sua cor")
-    p_jogar.add_argument("--profundidade", type=int, default=6, help="nível do agente (padrão: 6)")
+    p_jogar.add_argument("--profundidade", default=PROFUNDIDADE_PADRAO, help=AJUDA_PROFUNDIDADE)
     p_jogar.add_argument("--avaliacao", choices=FUNCOES, default="posicional")
     p_jogar.add_argument("--posicao", help="posição inicial em FEN")
     p_jogar.add_argument("--semente", type=int, help="semente para o sorteio entre lances de mesmo valor")
     p_jogar.add_argument("--quadros", type=int, help=argparse.SUPPRESS)
 
     p_partida = sub.add_parser("partida", help="agente × agente ao vivo")
-    p_partida.add_argument("--profundidade", type=int, default=6)
+    p_partida.add_argument("--profundidade", default=PROFUNDIDADE_PADRAO, help=AJUDA_PROFUNDIDADE)
     p_partida.add_argument("--avaliacao", choices=FUNCOES, default="posicional")
     p_partida.add_argument("--posicao", help="posição inicial em FEN")
     p_partida.add_argument("--semente", type=int, help="semente para desempatar lances de mesmo valor")
@@ -232,7 +236,7 @@ def main(argv: list[str] | None = None):
 
     p_analise = sub.add_parser("analise", help="análise parada de uma posição (valores exatos na raiz)")
     p_analise.add_argument("--posicao", required=True)
-    p_analise.add_argument("--profundidade", type=int, default=6)
+    p_analise.add_argument("--profundidade", default=PROFUNDIDADE_PADRAO, help=AJUDA_PROFUNDIDADE)
     p_analise.add_argument("--avaliacao", choices=FUNCOES, default="posicional")
 
     p_replay = sub.add_parser("replay", help="reproduz um trace JSON salvo, sem rodar a busca")
@@ -243,6 +247,8 @@ def main(argv: list[str] | None = None):
         p.add_argument("--quadros", type=int, help=argparse.SUPPRESS)  # testes: sai depois de N quadros
     args = parser.parse_args(argv)
 
+    if args.modo != "replay":
+        args.profundidade = pedir_profundidade(args.profundidade, parser, entrada)
     if args.modo == "jogar":
         return jogar(args)
     if args.modo == "replay":

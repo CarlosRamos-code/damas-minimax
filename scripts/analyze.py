@@ -16,11 +16,16 @@ from _comum import adicionar_argumentos_busca, formatar_valor
 
 from damas.board import BRANCAS, carregar, texto_tabuleiro
 from damas.explain import explicar
+from damas.limites import pedir_profundidade
 from damas.search import ResultadoBusca, buscar
 from damas.trace import Gravador, gravar
 
 
-def main(argv: list[str] | None = None, saida: Callable[[str], None] = print) -> ResultadoBusca:
+def main(
+    argv: list[str] | None = None,
+    saida: Callable[[str], None] = print,
+    entrada: Callable[[str], str] | None = None,
+) -> ResultadoBusca:
     parser = argparse.ArgumentParser(description="Melhor lance de uma posição (iterative deepening + transposition table).")
     parser.add_argument("--posicao", required=True, help='posição em FEN, ex.: "W:Wa3,e3:Bg5,e7"')
     adicionar_argumentos_busca(parser)
@@ -33,8 +38,9 @@ def main(argv: list[str] | None = None, saida: Callable[[str], None] = print) ->
     except ValueError as erro:
         parser.error(f"posição inválida: {erro}")
 
+    profundidade = pedir_profundidade(args.profundidade, parser, entrada, saida)
     gravador = Gravador() if args.trace else None
-    resultado = buscar(pos, args.profundidade, funcao=args.avaliacao, on_event=gravador)
+    resultado = buscar(pos, profundidade, funcao=args.avaliacao, on_event=gravador)
 
     saida(texto_tabuleiro(pos))
     if resultado.melhor_lance is None:

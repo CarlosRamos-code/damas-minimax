@@ -16,6 +16,7 @@ from _comum import adicionar_argumentos_busca, formatar_valor
 from damas.agents import AgenteHumano, AgenteMinimax
 from damas.board import BRANCAS, PRETAS, carregar, texto_tabuleiro
 from damas.game import EMPATE, Partida
+from damas.limites import pedir_profundidade
 
 NOMES_LADO = {BRANCAS: "brancas", PRETAS: "pretas"}
 NOMES_MOTIVO = {
@@ -33,13 +34,14 @@ def main(argv: list[str] | None = None, entrada: Callable[[str], str] = input, s
     parser.add_argument("--posicao", help="posição inicial em FEN (padrão: posição inicial do jogo)")
     parser.add_argument("--semente", type=int, help="semente para desempatar lances de mesmo valor")
     args = parser.parse_args(argv)
+    profundidade = pedir_profundidade(args.profundidade, parser, None if entrada is input else entrada, saida)
 
     humano = AgenteHumano(entrada=entrada, saida=saida)
-    agente = AgenteMinimax(args.profundidade, args.avaliacao, semente=args.semente)
+    agente = AgenteMinimax(profundidade, args.avaliacao, semente=args.semente)
     lado_humano = BRANCAS if args.cor == "brancas" else PRETAS
     partida = Partida(carregar(args.posicao) if args.posicao else None)
 
-    saida(f"Você joga com as {args.cor}. Agente: profundidade {args.profundidade}, avaliação {args.avaliacao}.")
+    saida(f"Você joga com as {args.cor}. Agente: profundidade {profundidade}, avaliação {args.avaliacao}.")
     while not partida.terminada:
         if partida.pos.lado == lado_humano:
             lance = humano.escolher_lance(partida)

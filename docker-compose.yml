@@ -1,0 +1,9 @@
+services:
+  api:
+    build: .
+    ports:
+      # Só este computador acessa: a API não tem autenticação.
+      - "127.0.0.1:8000:8000"
+    environment:
+      API_PROFUNDIDADE_MAXIMA: ${API_PROFUNDIDADE_MAXIMA:-10}
+      API_TEMPO_MAXIMO: ${API_TEMPO_MAXIMO:-10}
