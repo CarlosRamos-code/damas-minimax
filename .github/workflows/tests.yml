@@ -2,6 +2,7 @@ name: tests
 
 on:
   push:
+    branches: [master]
   pull_request:
 
 permissions:
@@ -21,3 +22,18 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --wait
+      - name: Analisa uma posição pela API
+        run: |
+          curl --fail-with-body -sS localhost:8000/analyze \
+            -H "Content-Type: application/json" \
+            -d '{"posicao": "W:Wa3,e3,b4,d4:Bg5,e7,g7", "profundidade": 6}' | tee resposta.json
+          grep -q '"melhor_lance":"e3-f4"' resposta.json
+      - if: failure()
+        run: docker compose logs
