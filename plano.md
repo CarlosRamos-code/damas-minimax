@@ -701,3 +701,8 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
 - O resto da Fase 2 continua com a OpenAI: o agente treinador (Etapa 18), o juiz dos evals (Etapa 19) e os embeddings do RAG (Etapa 22).
 - Os testes automáticos continuam sem chave e sem custo, com LLM simulado, para os dois provedores.
 - A chave da Anthropic segue a mesma regra da chave da OpenAI: fica no `.env`, fora do repositório, e o `.env.example` traz só o nome da variável.
+
+## O plano inicial no repositório
+
+- O plano que guiou o projeto desde o começo passou a fazer parte dele, sem nenhuma alteração, em `docs/plano_projeto_damas_inicial.md`.
+- **[Decisão]** As mudanças continuam registradas só neste diário. No fim do projeto, `docs/plano_projeto_damas_final.md` vai trazer o plano inicial com todas as mudanças aplicadas. Com os dois planos e este diário, dá para seguir o caminho da ideia original até o resultado.
