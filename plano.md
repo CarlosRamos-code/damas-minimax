@@ -693,3 +693,11 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
   - o Claude Code, pelo `.mcp.json` na raiz do projeto. O arquivo entra no repositório porque não leva nenhum caminho da máquina do autor: o caminho do Python vem da pasta do projeto, que o Claude Code informa.
   O Cursor também foi considerado, mas a configuração dele exigiria o caminho completo da máquina e ficaria fora do repositório.
 - **Testes (`tests/test_mcp_server.py`):** lista as ferramentas, chama cada uma com posições conhecidas e compara a resposta com a da API, além dos pedidos inválidos, do tempo esgotado e de uma conexão de verdade por stdio.
+
+## Mudança no plano: provedores de LLM
+
+- **Problema:** o plano limitava a Fase 2 à OpenAI. Com isso, o benchmark "LLMs sabem jogar damas?" mediria só os modelos de um provedor.
+- **[Decisão]** A regra "só OpenAI" caiu. Os modelos do Claude, pela API da Anthropic, entram no benchmark de posições (Etapa 20) e nas partidas LLM × motor (Etapa 21), na mesma lista de modelos da OpenAI, com o mesmo prompt, as mesmas posições e as mesmas métricas.
+- O resto da Fase 2 continua com a OpenAI: o agente treinador (Etapa 18), o juiz dos evals (Etapa 19) e os embeddings do RAG (Etapa 22).
+- Os testes automáticos continuam sem chave e sem custo, com LLM simulado, para os dois provedores.
+- A chave da Anthropic segue a mesma regra da chave da OpenAI: fica no `.env`, fora do repositório, e o `.env.example` traz só o nome da variável.
