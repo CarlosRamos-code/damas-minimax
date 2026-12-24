@@ -688,4 +688,8 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
 - **[Decisão]** Um pedido inválido volta como erro da ferramenta, com o campo e o motivo em português, as mesmas mensagens da API.
 - **[Refeito]** Na primeira versão, o SDK conferia os tipos antes do motor: uma profundidade "abc" voltava com o erro do Pydantic em inglês. Agora o tipo e os limites aparecem no esquema que o modelo lê, mas quem confere os valores são os modelos da API. Só a falta da posição, que o esquema marca como obrigatória, ainda é recusada pelo próprio SDK.
 - As ferramentas são marcadas como só leitura, e as buscas rodam em threads, como na API.
+- **[Decisão] Clientes documentados no README:**
+  - o MCP Inspector, ferramenta oficial do protocolo, para testar o servidor sem LLM;
+  - o Claude Code, pelo `.mcp.json` na raiz do projeto. O arquivo entra no repositório porque não leva nenhum caminho da máquina do autor: o caminho do Python vem da pasta do projeto, que o Claude Code informa.
+  O Cursor também foi considerado, mas a configuração dele exigiria o caminho completo da máquina e ficaria fora do repositório.
 - **Testes (`tests/test_mcp_server.py`):** lista as ferramentas, chama cada uma com posições conhecidas e compara a resposta com a da API, além dos pedidos inválidos, do tempo esgotado e de uma conexão de verdade por stdio.
