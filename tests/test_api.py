@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import api.main as main
+from api import servico
 from api.config import Config, carregar_config
 from damas.board import carregar, posicao_inicial, salvar
 from damas.evaluation import FUNCOES
@@ -110,7 +111,7 @@ def test_outros_pedidos_invalidos():
 
 
 def test_tempo_esgotado_devolve_a_ultima_profundidade_concluida(monkeypatch):
-    monkeypatch.setattr(main, "config", Config(tempo_maximo=0.05))
+    monkeypatch.setattr(servico, "config", Config(tempo_maximo=0.05))
     r = _post("/analyze", posicao="W:WKa1,Kc1,Ke1:BKh8,Kf8,Kd8", profundidade=10)
     assert r["tempo_esgotado"] and 1 <= r["profundidade_concluida"] < 10 == r["profundidade_pedida"]
     assert r["melhor_lance"] is not None and r["metricas"]["tempo"] < 5
