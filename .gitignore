@@ -7,3 +7,13 @@ docs/frames/
 results/*.csv
 results/*.log
 results/teste/
+
+# Dados locais e privados: nunca versionar
+.env.*
+!.env.example
+.claude/
+.cursor/
+.vscode/
+.idea/
+*.pem
+*.key

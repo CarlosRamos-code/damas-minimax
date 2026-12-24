@@ -677,3 +677,27 @@ A Etapa 11 (análise exploratória) depende dos dados do torneio, que ainda esta
 - **[Refeito]** O primeiro teste da lei da maioria falhou porque a posição escolhida tinha duas capturas de duas peças. O motor estava certo; a posição do teste foi trocada.
 - **Testes (`tests/test_api.py`):** cada endpoint com posições conhecidas, igualdade com o motor chamado direto, posições e profundidades inválidas, tempo esgotado e limites pelo ambiente.
 - O CI ganhou um segundo trabalho, que constrói a imagem, sobe a API e confere uma análise.
+
+## Etapa 17: MCP server
+
+- `mcp_server/server.py` expõe as três operações da API como ferramentas MCP: `legal_moves`, `analyze_position` e `explain_move`. O servidor roda com `python -m mcp_server`.
+- **[Decisão]** O transporte é só stdio: o cliente inicia o servidor como um processo e conversa pela entrada e saída padrão. Não abre porta e não precisa de autenticação, como a API, que fica só no próprio computador.
+- **[Decisão]** As três operações saíram do `api/main.py` para `api/servico.py`, chamado pela API e pelo MCP server. Assim os dois devolvem o mesmo resultado sem que o MCP precise da API rodando.
+- Os formatos de saída são os modelos Pydantic da API, como o plano pede. Os limites também são os mesmos: profundidade até 10, 10 segundos por busca e as mesmas variáveis de ambiente.
+- **Descrições para LLMs,** em português: cada ferramenta diz o que faz, explica a notação dos lances (`c3-d4`, `c3:e5:c7`), de que lado é o valor e o que acontece quando o tempo acaba. O servidor também manda instruções gerais, entre elas a de não afirmar um lance, valor ou variante que uma ferramenta não tenha devolvido.
+- **[Decisão]** Um pedido inválido volta como erro da ferramenta, com o campo e o motivo em português, as mesmas mensagens da API.
+- **[Refeito]** Na primeira versão, o SDK conferia os tipos antes do motor: uma profundidade "abc" voltava com o erro do Pydantic em inglês. Agora o tipo e os limites aparecem no esquema que o modelo lê, mas quem confere os valores são os modelos da API. Só a falta da posição, que o esquema marca como obrigatória, ainda é recusada pelo próprio SDK.
+- As ferramentas são marcadas como só leitura, e as buscas rodam em threads, como na API.
+- **[Decisão] Clientes documentados no README:**
+  - o MCP Inspector, ferramenta oficial do protocolo, para testar o servidor sem LLM;
+  - o Claude Code, pelo `.mcp.json` na raiz do projeto. O arquivo entra no repositório porque não leva nenhum caminho da máquina do autor: o caminho do Python vem da pasta do projeto, que o Claude Code informa.
+  O Cursor também foi considerado, mas a configuração dele exigiria o caminho completo da máquina e ficaria fora do repositório.
+- **Testes (`tests/test_mcp_server.py`):** lista as ferramentas, chama cada uma com posições conhecidas e compara a resposta com a da API, além dos pedidos inválidos, do tempo esgotado e de uma conexão de verdade por stdio.
+
+## Mudança no plano: provedores de LLM
+
+- **Problema:** o plano limitava a Fase 2 à OpenAI. Com isso, o benchmark "LLMs sabem jogar damas?" mediria só os modelos de um provedor.
+- **[Decisão]** A regra "só OpenAI" caiu. Os modelos do Claude, pela API da Anthropic, entram no benchmark de posições (Etapa 20) e nas partidas LLM × motor (Etapa 21), na mesma lista de modelos da OpenAI, com o mesmo prompt, as mesmas posições e as mesmas métricas.
+- O resto da Fase 2 continua com a OpenAI: o agente treinador (Etapa 18), o juiz dos evals (Etapa 19) e os embeddings do RAG (Etapa 22).
+- Os testes automáticos continuam sem chave e sem custo, com LLM simulado, para os dois provedores.
+- A chave da Anthropic segue a mesma regra da chave da OpenAI: fica no `.env`, fora do repositório, e o `.env.example` traz só o nome da variável.

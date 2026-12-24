@@ -8,7 +8,7 @@ Um agente que joga damas brasileiras com **busca adversarial** e explica por que
 
 - **Motor:** regras completas, minimax, alpha-beta e iterative deepening, só com a biblioteca padrão do Python.
 - **Visualizador:** permite jogar contra o agente com o mouse e mostra os lances que o agente considera, o valor de cada um e a explicação da escolha.
-- **API:** o motor como serviço HTTP, com FastAPI e Docker.
+- **API e MCP server:** o motor como serviço HTTP, com FastAPI e Docker, e como ferramentas para LLMs pelo protocolo MCP.
 - **Experimentos:** um torneio de 3 528 partidas entre 9 configurações do agente e uma comparação de 5 algoritmos de busca em 900 posições.
 
 ## Resultados
@@ -161,6 +161,34 @@ curl -X POST localhost:8000/analyze -H "Content-Type: application/json" \
 - **Tempo esgotado:** a resposta traz a última profundidade concluída e `"tempo_esgotado": true`.
 - **Acesso:** a API não tem autenticação, e o `docker compose` a abre só para o próprio computador.
 
+### Usar o motor por MCP
+
+O [MCP](https://modelcontextprotocol.io) é um protocolo para dar ferramentas a um LLM. O MCP server expõe as mesmas operações da API, com os mesmos formatos, limites e mensagens de erro:
+
+| Ferramenta | Equivale a |
+|---|---|
+| `legal_moves` | `POST /legal-moves` |
+| `analyze_position` | `POST /analyze` |
+| `explain_move` | `POST /explain` |
+
+O servidor roda por stdio: quem o inicia é o cliente MCP, que conversa com ele pela entrada e saída padrão. Por isso ele não abre porta nem precisa de autenticação. O comando é `python -m mcp_server`, com o ambiente virtual ativado.
+
+**Testar sem LLM, com o MCP Inspector.** A ferramenta oficial do protocolo lista as ferramentas e permite chamá-las pelo navegador. Precisa do [Node.js](https://nodejs.org):
+
+```bash
+npx @modelcontextprotocol/inspector .venv/bin/python -m mcp_server
+```
+
+O mesmo teste sem navegador:
+
+```bash
+npx @modelcontextprotocol/inspector --cli .venv/bin/python -m mcp_server --method tools/list
+npx @modelcontextprotocol/inspector --cli .venv/bin/python -m mcp_server \
+  --method tools/call --tool-name explain_move --tool-arg posicao=W:Wa3,e3,b4,d4:Bg5,e7,g7
+```
+
+**Usar no Claude Code.** O arquivo [.mcp.json](.mcp.json), na raiz do projeto, registra o servidor com o nome `damas`. Ao abrir o Claude Code na pasta do projeto, ele pede para aprovar o servidor; depois disso, as três ferramentas ficam disponíveis na conversa (o comando `/mcp` mostra o estado). O arquivo aponta para o Python do `.venv`, então a instalação acima precisa estar feita. No Windows, troque `.venv/bin/python` por `.venv/Scripts/python.exe`.
+
 ### Rodar o torneio
 
 Uma versão curta, que termina em menos de um minuto e grava numa pasta separada:
@@ -212,7 +240,7 @@ Com `--trace`, o GIF é desenhado sem abrir janela. Com `--frames docs/frames`, 
 pytest
 ```
 
-São 306 testes, que levam cerca de 2 minutos e meio. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
+São 327 testes, que levam cerca de 2 minutos e meio. Numa máquina sem tela, use `SDL_VIDEODRIVER=dummy pytest`. O GitHub Actions roda os mesmos testes a cada push ([tests.yml](.github/workflows/tests.yml)).
 
 ## Regras implementadas
 
